@@ -32,6 +32,12 @@ PLANILHAS_TIPOS = {
     'vidros': 'Vidros',
 }
 
+TIPOS_EFICIENCIA_ATIVOS = [
+    "Semiacabado",
+    "Subproduto",
+    "Acessório Primário",
+    "Acessório Almoxarifado",
+]
 
 CACHE_PRODUTOS = []
 ULTIMA_ATUALIZACAO_CACHE = 0
@@ -1477,6 +1483,15 @@ def sincronizar_eficiencia_todos_tipos():
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
 
+        # Lista dos tipos que serão salvos na planilha "eficiencia" (altere aqui no futuro se precisar)
+        tipos_eficiencia_ativos = [
+            "Semiacabado",
+            "Subproduto",
+            "Acessório Primário",
+            "Acessório Almoxarifado",
+        ]
+        tipos_permitidos_lower = {t.strip().lower() for t in tipos_eficiencia_ativos}
+
         tipos_padrao = [
             "Produto Acabado",
             "Acessório Primário",
@@ -1518,6 +1533,12 @@ def sincronizar_eficiencia_todos_tipos():
                 'qtd': qtd,
                 'dif': dif
             })
+
+        # Filtra apenas os tipos permitidos na lista acima
+        tipos_filtrados = sorted(
+            t for t in tipos_encontrados
+            if t.strip().lower() in tipos_permitidos_lower
+        )
 
         # Mapeia códigos já contados por tipo
         codigos_contados_por_tipo = {
@@ -1569,7 +1590,7 @@ def sincronizar_eficiencia_todos_tipos():
             _carregar_codigos_planilha(nome_p, chave_t)
 
         itens_calculados = []
-        for tipo_item in sorted(tipos_encontrados):
+        for tipo_item in tipos_filtrados:
             tipo_lower = tipo_item.lower()
             eh_semi = tipo_lower in ('semiacabado', 'semi-acabado', 'semi acabado')
             chave_tipo = 'semiacabado' if eh_semi else tipo_lower
