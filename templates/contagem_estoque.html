@@ -61,6 +61,7 @@
     <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Almoxarifado', this)"><i class="bi bi-tools"></i> Acessórios Almoxarifado</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecaoSemiAcabado(this)"><i class="bi bi-clock-history"></i> Semi Acabado</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)"><i class="bi bi-layers"></i> Subproduto</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoConfiguracao(this)"><i class="bi bi-gear"></i> Configuração</a>
   </nav>
 
   <main class="main-content" id="mainContent">
@@ -413,6 +414,28 @@
             </table>
           </div>
         </div>
+      </div>
+    </section>
+
+
+    <section id="sec-configuracao" class="page-section">
+      <div class="card p-4 mb-4" style="max-width: 540px;">
+        <h4 class="text-primary mb-3">Configuração — Criar Usuário de Acesso</h4>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Nome Completo / Identificação:</label>
+          <input type="text" id="cfgNomeUsuario" class="form-control" placeholder="Ex: João Estoque">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Usuário (Login):</label>
+          <input type="text" id="cfgNovoUsuario" class="form-control" placeholder="Ex: joao.estoque">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Senha:</label>
+          <input type="password" id="cfgNovaSenha" class="form-control" placeholder="Digite a senha">
+        </div>
+        <button type="button" class="btn btn-primary fw-bold" onclick="criarNovoUsuarioAcesso()">
+          <i class="bi bi-person-plus"></i> Criar Usuário
+        </button>
       </div>
     </section>
 
@@ -2038,6 +2061,46 @@
     }
 
 
+function mostrarSecaoConfiguracao(elem) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      const secCfg = document.getElementById('sec-configuracao');
+      if (secCfg) secCfg.classList.add('active');
+      if (elem) elem.classList.add('active');
+    }
+
+    async function criarNovoUsuarioAcesso() {
+      const nome = document.getElementById('cfgNomeUsuario')?.value.trim() || '';
+      const usuario = document.getElementById('cfgNovoUsuario')?.value.trim() || '';
+      const senha = document.getElementById('cfgNovaSenha')?.value.trim() || '';
+
+      if (!usuario || !senha) {
+        alert('Preencha o usuário e a senha!');
+        return;
+      }
+
+      try {
+        const res = await fetch('/criar_usuario', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, usuario, senha })
+        });
+        const dados = await res.json();
+        alert(dados.mensagem || (dados.sucesso ? 'Usuário criado!' : 'Erro ao criar usuário.'));
+        if (dados.sucesso) {
+          document.getElementById('cfgNomeUsuario').value = '';
+          document.getElementById('cfgNovoUsuario').value = '';
+          document.getElementById('cfgNovaSenha').value = '';
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao criar usuário.');
+      }
+    }
+
+
+    
+
 
     // Supondo que "dadosConsultaAtual" guarde os itens carregados do backend (/consultar_movimentacao)
 let dadosConsultaAtual = [];
@@ -2209,6 +2272,10 @@ function obterItensFiltradosConsulta() {
         }
       });
     });
+
+
+
+    
   </script>
 </body>
 </html>
