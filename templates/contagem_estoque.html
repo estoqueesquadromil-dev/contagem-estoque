@@ -884,6 +884,7 @@
           <div class="col-6 col-md-2">
             <label for="selectMesUsuarioContagem" class="form-label fw-semibold">Mês:</label>
             <select id="selectMesUsuarioContagem" class="form-select form-select-sm" onchange="carregarUsuarioContagem()">
+              <option value="TODOS">Todos</option>
               <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
               <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
               <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
@@ -893,6 +894,7 @@
           <div class="col-6 col-md-2">
             <label for="selectAnoUsuarioContagem" class="form-label fw-semibold">Ano:</label>
             <select id="selectAnoUsuarioContagem" class="form-select form-select-sm" onchange="carregarUsuarioContagem()">
+              <option value="TODOS">Todos</option>
               <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
             </select>
           </div>
@@ -2579,21 +2581,56 @@ const _fetchOriginal = window.fetch.bind(window);
       carregarUsuarioContagem();
     }
 
-    async function carregarUsuarioContagem() {
+async function carregarUsuarioContagem() {
       const mes = document.getElementById('selectMesUsuarioContagem')?.value || '12';
       const ano = document.getElementById('selectAnoUsuarioContagem')?.value || '2026';
-      const dataConsulta = `${mes}/${ano}`;
+
+      const mesesAlvo = mes === 'TODOS'
+        ? ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
+        : [mes];
+
+      const anosAlvo = ano === 'TODOS'
+        ? Array.from(document.getElementById('selectAnoUsuarioContagem')?.options || [])
+            .map(opt => opt.value)
+            .filter(v => v && v !== 'TODOS')
+        : [ano];
+
+      const consultas = [];
+      anosAlvo.forEach(a => {
+        mesesAlvo.forEach(m => {
+          consultas.push(`${m}/${a}`);
+        });
+      });
 
       try {
-        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataConsulta)}`);
-        const dados = await res.json();
-        dadosUsuarioContagem = (dados.sucesso && Array.isArray(dados.itens)) ? dados.itens : [];
+        const respostas = await Promise.all(
+          consultas.map(async periodo => {
+            try {
+              const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(periodo)}`);
+              if (!res.ok) return [];
+              const dados = await res.json();
+              return (dados.sucesso && Array.isArray(dados.itens)) ? dados.itens : [];
+            } catch (_) {
+              return [];
+            }
+          })
+        );
+
+        dadosUsuarioContagem = respostas.flat();
         renderizarUsuarioContagem();
       } catch (e) {
         console.error('Erro ao carregar contagem por usuário:', e);
         dadosUsuarioContagem = [];
         renderizarUsuarioContagem();
       }
+    }
+
+    function mesAnoLabel() {
+      const m = document.getElementById('selectMesUsuarioContagem')?.value || '12';
+      const a = document.getElementById('selectAnoUsuarioContagem')?.value || '2026';
+      const textoMes = m === 'TODOS' ? 'Todos os Meses' : m;
+      const textoAno = a === 'TODOS' ? 'Todos os Anos' : a;
+      return `${textoMes}/${textoAno}`;
     }
 
     function renderizarUsuarioContagem() {
@@ -2706,11 +2743,6 @@ const _fetchOriginal = window.fetch.bind(window);
       });
     }
 
-    function mesAnoLabel() {
-      const m = document.getElementById('selectMesUsuarioContagem')?.value || '12';
-      const a = document.getElementById('selectAnoUsuarioContagem')?.value || '2026';
-      return `${m}/${a}`;
-    }
     
   </script>
 </body>
