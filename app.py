@@ -9,6 +9,14 @@ from flask import Flask, render_template, request, jsonify
 from google.oauth2.service_account import Credentials
 
 
+from functools import wraps
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
+
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "chave-secreta-contagem-estoque-2026")
+NOME_ABA_USUARIOS = "USUARIOS"
+
+
 app = Flask(__name__)
 
 # Nome oficial da planilha principal de contagem
@@ -217,6 +225,11 @@ def salvar_lote():
         gc = conectar_google_sheets()
         planilha = gc.open(NOME_PLANILHA)
 
+        cabecalho_lote = [
+            "ID", "Data", "Código", "Saldo Estoque", "Quantidade Contada",
+            "Diferença", "Tipo", "Inventario Feito", "Usuário", "Data Hora Lancamento"
+        ]
+
         codigos_ja_existentes_no_mes = set()
         try:
             sheet_mov = planilha.worksheet(data_lote)
@@ -225,9 +238,14 @@ def salvar_lote():
                 c_existente = str(reg.get('Código', '')).strip().upper()
                 if c_existente:
                     codigos_ja_existentes_no_mes.add(c_existente)
+
+            # Se a aba já existia com 8 colunas, adiciona os cabeçalhos nas colunas I e J
+            primeira_linha = sheet_mov.row_values(1)
+            if primeira_linha and len(primeira_linha) < 10:
+                sheet_mov.update('I1:J1', [["Usuário", "Data Hora Lancamento"]])
         except gspread.exceptions.WorksheetNotFound:
-            sheet_mov = planilha.add_worksheet(title=data_lote, rows="1000", cols="8")
-            sheet_mov.append_row(["ID", "Data", "Código", "Saldo Estoque", "Quantidade Contada", "Diferença", "Tipo", "Inventario Feito"])
+            sheet_mov = planilha.add_worksheet(title=data_lote, rows="1000", cols="10")
+            sheet_mov.append_row(cabecalho_lote)
 
         for item in itens:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
@@ -237,6 +255,9 @@ def salvar_lote():
                     'mensagem': f'O produto "{cod_item}" já foi contado/adicionado neste mês ({data_lote}). Não é permitido duplicar!'
                 })
             codigos_ja_existentes_no_mes.add(cod_item)
+
+        usuario_logado = session.get("usuario", "")
+        agora_lancamento = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
         linhas_adicionar = []
         for item in itens:
@@ -254,7 +275,9 @@ def salvar_lote():
                 qtd_val,
                 dif_val,
                 tipo_produto,
-                'Não'
+                'Não',
+                usuario_logado,
+                agora_lancamento
             ])
 
         sheet_mov.append_rows(linhas_adicionar)
@@ -1728,6 +1751,119 @@ def salvar_saldo_tipo():
     except Exception as e:
         print(f"Erro em salvar_saldo_tipo: {e}")
         return jsonify({'sucesso': False, 'mensagem': f'Erro interno: {str(e)}'}), 500
+
+def login_obrigatorio(f):
+    @wraps(f)
+    def decorada(*args, **kwargs):
+        if not session.get("usuario"):
+            if request.path.startswith("/login") or request.path.startswith("/static"):
+                return f(*args, **kwargs)
+            if request.method == "GET" and request.path == "/":
+                return render_template("contagem_estoque.html", logado=False, usuario_atual=None)
+            return jsonify({"sucesso": False, "mensagem": "Sessão expirada. Faça login novamente."}), 401
+        return f(*args, **kwargs)
+    return decorada
+
+
+def _obter_aba_usuarios(gc):
+    planilha = gc.open(NOME_PLANILHA)
+    cabecalho = ["Usuario", "SenhaHash", "Nome", "CriadoEm"]
+    try:
+        aba = planilha.worksheet(NOME_ABA_USUARIOS)
+    except gspread.exceptions.WorksheetNotFound:
+        aba = planilha.add_worksheet(title=NOME_ABA_USUARIOS, rows="200", cols="4")
+        aba.append_row(cabecalho)
+        # Usuário inicial padrão no primeiro acesso: admin / 1234
+        aba.append_row(["admin", generate_password_hash("1234"), "Administrador", datetime.now().strftime("%d/%m/%Y %H:%M:%S")])
+        return aba
+
+    linhas = aba.get_all_values()
+    if not linhas:
+        aba.append_row(cabecalho)
+        aba.append_row(["admin", generate_password_hash("1234"), "Administrador", datetime.now().strftime("%d/%m/%Y %H:%M:%S")])
+    return aba
+
+
+@app.route("/status_sessao", methods=["GET"])
+def status_sessao():
+    return jsonify({
+        "logado": bool(session.get("usuario")),
+        "usuario": session.get("usuario"),
+        "nome": session.get("nome_usuario")
+    })
+
+
+@app.route("/login", methods=["POST"])
+def login():
+    dados = request.get_json() or {}
+    usuario = str(dados.get("usuario", "")).strip().lower()
+    senha = str(dados.get("senha", "")).strip()
+
+    if not usuario or not senha:
+        return jsonify({"sucesso": False, "mensagem": "Informe usuário e senha."})
+
+    gc = conectar_google_sheets()
+    if not gc:
+        return jsonify({"sucesso": False, "mensagem": "Erro de conexão com o Google Sheets."}), 500
+
+    aba = _obter_aba_usuarios(gc)
+    registros = aba.get_all_records()
+
+    for reg in registros:
+        u_sheet = str(reg.get("Usuario", "")).strip().lower()
+        s_hash = str(reg.get("SenhaHash", "")).strip()
+        if u_sheet == usuario and s_hash and check_password_hash(s_hash, senha):
+            session["usuario"] = u_sheet
+            session["nome_usuario"] = str(reg.get("Nome", "")).strip() or u_sheet
+            return jsonify({
+                "sucesso": True,
+                "usuario": session["usuario"],
+                "nome": session["nome_usuario"],
+                "mensagem": "Login realizado com sucesso!"
+            })
+
+    return jsonify({"sucesso": False, "mensagem": "Usuário ou senha inválidos."})
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return jsonify({"sucesso": True, "mensagem": "Sessão encerrada."})
+
+
+@app.route("/criar_usuario", methods=["POST"])
+@login_obrigatorio
+def criar_usuario():
+    dados = request.get_json() or {}
+    novo_usuario = str(dados.get("usuario", "")).strip().lower()
+    nova_senha = str(dados.get("senha", "")).strip()
+    nome = str(dados.get("nome", "")).strip() or novo_usuario
+
+    if not novo_usuario or not nova_senha:
+        return jsonify({"sucesso": False, "mensagem": "Informe o usuário e a senha para criar o acesso."})
+
+    if len(nova_senha) < 4:
+        return jsonify({"sucesso": False, "mensagem": "A senha deve ter pelo menos 4 caracteres."})
+
+    gc = conectar_google_sheets()
+    if not gc:
+        return jsonify({"sucesso": False, "mensagem": "Erro de conexão com o Google Sheets."}), 500
+
+    aba = _obter_aba_usuarios(gc)
+    registros = aba.get_all_records()
+
+    for reg in registros:
+        if str(reg.get("Usuario", "")).strip().lower() == novo_usuario:
+            return jsonify({"sucesso": False, "mensagem": f'O usuário "{novo_usuario}" já existe!'})
+
+    agora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    aba.append_row([novo_usuario, generate_password_hash(nova_senha), nome, agora])
+
+    return jsonify({
+        "sucesso": True,
+        "mensagem": f'Usuário "{novo_usuario}" criado com sucesso!'
+    })
+
 
 
 @app.route('/salvar_codigos_contar_tipo', methods=['POST'])
