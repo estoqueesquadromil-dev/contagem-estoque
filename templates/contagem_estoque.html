@@ -7,113 +7,18 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
   <style>
-    body {
-      background-color: #f8f9fa;
-      margin: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .top-navbar {
-      height: 60px;
-      background-color: #212529;
-      color: white;
-      display: flex;
-      align-items: center;
-      padding: 0 16px;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 1000;
-    }
-
-    .btn-toggle {
-      background: none;
-      border: none;
-      color: white;
-      font-size: 1.5rem;
-      cursor: pointer;
-      margin-right: 12px;
-      padding: 4px 8px;
-    }
-
-    .sidebar {
-      width: 260px;
-      position: fixed;
-      top: 60px;
-      bottom: 0;
-      left: 0;
-      background-color: #343a40;
-      padding-top: 16px;
-      transition: all 0.25s ease;
-      z-index: 999;
-      overflow-y: auto;
-    }
-
-    .sidebar.collapsed {
-      left: -260px;
-    }
-
-    .sidebar a {
-      padding: 13px 18px;
-      text-decoration: none;
-      font-size: 0.98rem;
-      color: #adb5bd;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .sidebar a:hover,
-    .sidebar a.active {
-      color: #fff;
-      background-color: #0d6efd;
-    }
-
-    .main-content {
-      margin-top: 60px;
-      margin-left: 260px;
-      padding: 20px;
-      transition: all 0.25s ease;
-    }
-
-    .main-content.expanded {
-      margin-left: 0;
-    }
-
-    .card {
-      border-radius: 10px;
-      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
-      border: none;
-    }
-
-    .page-section {
-      display: none;
-    }
-
-    .page-section.active {
-      display: block;
-    }
-
-    /* Barra rápida para tablet e telas menores */
-    .quick-tabs-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .quick-tabs-bar .btn {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-size: 0.9rem;
-      white-space: normal;
-      line-height: 1.2;
-    }
+    body { background-color: #f8f9fa; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .top-navbar { height: 60px; background-color: #212529; color: white; display: flex; align-items: center; padding: 0 20px; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
+    .btn-toggle { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; margin-right: 15px; }
+    .sidebar { width: 250px; position: fixed; top: 60px; bottom: 0; left: 0; background-color: #343a40; padding-top: 20px; transition: all 0.3s; z-index: 999; }
+    .sidebar.collapsed { left: -250px; }
+    .sidebar a { padding: 12px 20px; text-decoration: none; font-size: 1rem; color: #adb5bd; display: flex; align-items: center; gap: 10px; }
+    .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #0d6efd; }
+    .main-content { margin-top: 60px; margin-left: 250px; padding: 25px; transition: all 0.3s; }
+    .main-content.expanded { margin-left: 0; }
+    .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: none; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
 
     .suggestion-box {
       position: absolute;
@@ -126,10 +31,9 @@
       max-height: 250px;
       overflow-y: auto;
       z-index: 1050;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
       display: none;
     }
-
     .suggestion-item {
       padding: 10px 14px;
       cursor: pointer;
@@ -137,118 +41,61 @@
       font-size: 0.9rem;
       color: #212529;
     }
-
     .suggestion-item:hover {
       background-color: #0d6efd;
       color: #ffffff;
-    }
-
-    @media (max-width: 991.98px) {
-      .sidebar {
-        left: -260px;
-      }
-      .sidebar.open {
-        left: 0;
-      }
-      .main-content {
-        margin-left: 0;
-        padding: 14px;
-      }
-      .btn {
-        min-height: 42px;
-      }
     }
   </style>
 </head>
 <body>
 
   <header class="top-navbar">
-    <button type="button" class="btn-toggle" onclick="toggleSidebar()" aria-label="Menu">
-      <i class="bi bi-list"></i>
-    </button>
+    <button class="btn-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
     <h5 class="m-0 fw-bold">Sistema de Contagem de Estoque</h5>
   </header>
 
   <nav class="sidebar" id="sidebar">
-    <a href="#" class="nav-link-item active" onclick="mostrarSecao('lancar', this)">
-      <i class="bi bi-plus-circle"></i> Nova Contagem
-    </a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecao('consultar', this)">
-      <i class="bi bi-journal-text"></i> Consultar Lotes
-    </a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Primário', this)">
-      <i class="bi bi-box-seam"></i> Acessório Primário
-    </a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado', this)">
-      <i class="bi bi-tools"></i> Acessórios Almoxarifado
-    </a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Semi Acabado', this)">
-      <i class="bi bi-clock-history"></i> Semi Acabado
-    </a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)">
-      <i class="bi bi-layers"></i> Subproduto
-    </a>
+    <a href="#" class="nav-link-item active" onclick="mostrarSecao('lancar', this)"><i class="bi bi-plus-circle"></i> Nova Contagem</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecao('consultar', this)"><i class="bi bi-journal-text"></i> Consultar Lotes</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Primário', this)"><i class="bi bi-box-seam"></i> Acessório Primário</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado', this)"><i class="bi bi-tools"></i> Acessórios Almoxarifado</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Semi Acabado', this)"><i class="bi bi-clock-history"></i> Semi Acabado</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)"><i class="bi bi-layers"></i> Subproduto</a>
   </nav>
 
   <main class="main-content" id="mainContent">
 
-    <!-- ATALHO RÁPIDO DAS 4 CATEGORIAS (OTIMIZADO PARA TABLET) -->
-    <div class="quick-tabs-bar">
-      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Acessório Primário')">
-        <i class="bi bi-box-seam"></i> Acessório Primário
-      </button>
-      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado')">
-        <i class="bi bi-tools"></i> Acessórios Almoxarifado
-      </button>
-      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Semi Acabado')">
-        <i class="bi bi-clock-history"></i> Semi Acabado
-      </button>
-      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Subproduto')">
-        <i class="bi bi-layers"></i> Subproduto
-      </button>
-    </div>
-
-    <!-- SEÇÃO 1: LANÇAR CONTAGEM -->
+    <!-- SEÇÃO 1: LANÇAR -->
     <section id="sec-lancar" class="page-section active">
-      <div class="card p-3 p-md-4 mb-4">
+      <div class="card p-4 mb-4">
         <h4 class="text-primary mb-3">Lançar Nova Contagem</h4>
 
-        <div class="row g-2 mb-3">
-          <div class="col-6 col-md-6">
-            <label for="selectMes" class="form-label fw-semibold">Mês da Contagem:</label>
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Mês da Contagem:</label>
             <select id="selectMes" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="01">01 - Janeiro</option>
-              <option value="02">02 - Fevereiro</option>
-              <option value="03">03 - Março</option>
-              <option value="04">04 - Abril</option>
-              <option value="05">05 - Maio</option>
-              <option value="06">06 - Junho</option>
-              <option value="07">07 - Julho</option>
-              <option value="08">08 - Agosto</option>
-              <option value="09">09 - Setembro</option>
-              <option value="10">10 - Outubro</option>
-              <option value="11">11 - Novembro</option>
-              <option value="12" selected>12 - Dezembro</option>
+              <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
+              <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
+              <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
+              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-6 col-md-6">
-            <label for="selectAno" class="form-label fw-semibold">Ano:</label>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Ano:</label>
             <select id="selectAno" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="2026" selected>2026</option>
-              <option value="2027">2027</option>
-              <option value="2028">2028</option>
+              <option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
             </select>
           </div>
         </div>
 
         <div class="row g-2 mb-2">
-          <div class="col-12 col-md-4 position-relative">
-            <label for="inputProduto" class="form-label fw-semibold">Código do Produto:</label>
+          <div class="col-md-4 position-relative">
+            <label class="form-label fw-semibold">Código do Produto:</label>
             <input type="text" id="inputProduto" class="form-control" placeholder="Digite o código ou descrição..." autocomplete="off">
             <div id="caixaSugestoes" class="suggestion-box"></div>
           </div>
-          <div class="col-12 col-md-3">
-            <label for="selectTipo" class="form-label fw-semibold">Categoria:</label>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Tipo do Produto:</label>
             <select id="selectTipo" class="form-select" onchange="consultarSaldoItemAtual()">
               <option value="Acessório Primário" selected>Acessório Primário</option>
               <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
@@ -256,117 +103,95 @@
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
-          <div class="col-6 col-md-2">
-            <label for="inputQtd" class="form-label fw-semibold">Quantidade:</label>
-            <input type="number" id="inputQtd" class="form-control" min="0" placeholder="" oninput="calcularDiferencaSaldo()">
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Quantidade:</label>
+            <input type="number" id="inputQtd" class="form-control" min="0" oninput="calcularDiferencaSaldo()">
           </div>
-          <div class="col-6 col-md-3 d-flex align-items-end">
-            <button type="button" class="btn btn-success w-100 fw-bold" onclick="adicionarItem()">
-              <i class="bi bi-plus-lg"></i> Adicionar
-            </button>
+          <div class="col-md-3 d-flex align-items-end">
+            <button class="btn btn-success w-100 fw-bold" onclick="adicionarItem()"><i class="bi bi-plus-lg"></i> Adicionar</button>
           </div>
         </div>
 
-        <!-- PAINEL DE SALDO E DIFERENÇA -->
-        <div id="painelSaldo" class="alert alert-secondary py-2 px-3 my-3 d-flex flex-wrap justify-content-around align-items-center gap-2 rounded-3">
+        <!-- PAINEL DE INFORMAÇÕES DO SALDO DE ESTOQUE DA PESQUISA -->
+        <div id="painelSaldo" class="alert alert-secondary py-2 px-3 my-3 d-flex justify-content-around align-items-center rounded-3">
           <div>
             <small class="text-muted d-block fw-semibold">Saldo em Estoque:</small>
             <span id="txtSaldoItem" class="fw-bold fs-5 text-dark">0</span>
           </div>
-          <div class="border-start ps-3">
-            <small class="text-muted d-block fw-semibold">Diferença (Contada - Saldo):</small>
+          <div class="border-start ps-4">
+            <small class="text-muted d-block fw-semibold">Diferença (Qtd Contada - Saldo):</small>
             <span id="txtDiferencaSaldo" class="fw-bold fs-5 text-primary">0</span>
           </div>
         </div>
 
         <div class="table-responsive mt-2">
           <table class="table table-striped align-middle">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>Código</th>
-                <th>Categoria</th>
+                <th>Tipo</th>
                 <th>Saldo Estoque</th>
-                <th>Qtd. Contada</th>
+                <th>Quantidade Contada</th>
                 <th>Diferença</th>
                 <th style="width: 140px;">Ações</th>
               </tr>
             </thead>
             <tbody id="corpoTabela">
-              <tr>
-                <td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td>
-              </tr>
+              <tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="d-flex justify-content-end mt-3">
-          <button type="button" id="btnSalvar" class="btn btn-primary btn-lg fw-bold" onclick="salvarLote()">
-            Salvar Contagem
-          </button>
+          <button id="btnSalvar" class="btn btn-primary btn-lg fw-bold" onclick="salvarLote()">Salvar Contagem</button>
         </div>
       </div>
     </section>
 
-    <!-- SEÇÃO 2: CONSULTAR LOTES -->
+    <!-- SEÇÃO 2: CONSULTAR -->
     <section id="sec-consultar" class="page-section">
-      <div class="card p-3 p-md-4 mb-4">
+      <div class="card p-4 mb-4">
         <h4 class="text-primary mb-3">Consultar Movimentação &amp; Lotes</h4>
 
         <div class="row mb-3 align-items-end g-2">
-          <div class="col-6 col-md-2">
-            <label for="selectMesConsulta" class="form-label fw-semibold">Mês:</label>
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Mês:</label>
             <select id="selectMesConsulta" class="form-select form-select-sm">
-              <option value="01">01 - Janeiro</option>
-              <option value="02">02 - Fevereiro</option>
-              <option value="03">03 - Março</option>
-              <option value="04">04 - Abril</option>
-              <option value="05">05 - Maio</option>
-              <option value="06">06 - Junho</option>
-              <option value="07">07 - Julho</option>
-              <option value="08">08 - Agosto</option>
-              <option value="09">09 - Setembro</option>
-              <option value="10">10 - Outubro</option>
-              <option value="11">11 - Novembro</option>
-              <option value="12" selected>12 - Dezembro</option>
+              <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
+              <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
+              <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
+              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-6 col-md-2">
-            <label for="selectAnoConsulta" class="form-label fw-semibold">Ano:</label>
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Ano:</label>
             <select id="selectAnoConsulta" class="form-select form-select-sm">
-              <option value="2026" selected>2026</option>
-              <option value="2027">2027</option>
-              <option value="2028">2028</option>
+              <option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
             </select>
           </div>
-          <div class="col-12 col-md-2">
-            <label for="filtroTipoConsulta" class="form-label fw-semibold">Categoria:</label>
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Filtrar por Tipo:</label>
             <select id="filtroTipoConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
-              <option value="">Todas as Categorias</option>
+              <option value="">Todos os Tipos</option>
               <option value="Acessório Primário">Acessório Primário</option>
               <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
               <option value="Semi Acabado">Semi Acabado</option>
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
-          <div class="col-12 col-md-2">
-            <label for="filtroCodigoConsulta" class="form-label fw-semibold">Código:</label>
+          <div class="col-md-2">
+            <label class="form-label fw-semibold">Filtrar por Código:</label>
             <input type="text" id="filtroCodigoConsulta" class="form-control form-control-sm" placeholder="Digite o código..." onkeyup="filtrarTabelaConsulta()">
           </div>
-          <div class="col-12 col-md-2">
-            <button type="button" class="btn btn-secondary btn-sm w-100 fw-bold" onclick="consultarMovimentacao()">
-              Filtrar / Recarregar
-            </button>
+          <div class="col-md-2">
+            <button class="btn btn-secondary btn-sm w-100 fw-bold" onclick="consultarMovimentacao()">Filtrar / Recarregar</button>
           </div>
-          <div class="col-12 col-md-2 d-flex gap-1 justify-content-end">
-            <button type="button" class="btn btn-warning btn-sm fw-bold text-dark px-2 flex-fill" onclick="atualizarStatusLote('Sim')">
-              Processado
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm fw-bold px-2 flex-fill" onclick="atualizarStatusLote('Não')">
-              Pendente
-            </button>
+
+          <div class="col-md-2 d-flex gap-1 justify-content-end">
+            <button class="btn btn-warning btn-sm fw-bold text-dark px-2" onclick="atualizarStatusLote('Sim')" title="Marcar como Processado">Processado</button>
+            <button class="btn btn-outline-secondary btn-sm fw-bold px-2" onclick="atualizarStatusLote('Não')" title="Marcar como Pendente">Pendente</button>
           </div>
         </div>
-
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span id="infoItensSelecionados" class="text-muted small">0 itens selecionados</span>
         </div>
@@ -379,153 +204,128 @@
                 <th>Data</th>
                 <th>Código</th>
                 <th>Saldo Estoque</th>
-                <th>Qtd. Contada</th>
+                <th>Quantidade Contada</th>
                 <th>Diferença</th>
-                <th>Categoria</th>
-                <th>Inventário Feito</th>
+                <th>Tipo</th>
+                <th>Inventario Feito</th>
                 <th>Ação</th>
               </tr>
             </thead>
             <tbody id="corpoTabelaConsulta">
-              <tr>
-                <td colspan="9" class="text-center text-muted">Nenhum registro carregado.</td>
-              </tr>
+              <tr><td colspan="9" class="text-center text-muted">Nenhum registo carregado.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- PAINEL DINÂMICO ÚNICO PARA AS 4 CATEGORIAS -->
-    <section id="sec-tipo-dinamico" class="page-section" data-categoria-ativa="Acessório Primário">
-      <div class="card p-3 p-md-4 mb-4">
-        <h4 id="titulo-tipo-dinamico" class="text-primary mb-2">Acessório Primário</h4>
-        <p id="subtitulo-tipo-dinamico" class="text-muted mb-4" style="font-size: 14px;">
-          Controle de saldos, códigos para contagem e itens pendentes.
+    <!-- PAINEL DINÂMICO PARA OS TIPOS -->
+    <section id="sec-tipo-dinamico" class="page-section">
+      <div class="card p-4 mb-4">
+        <h4 id="titulo-tipo-dinamico" class="text-primary mb-3">Tipo por Contar</h4>
+        <p id="subtitulo-tipo-dinamico" class="text-muted" style="font-size: 14px;">
+          Gerenciamento de saldos, colagem de códigos e controle de pendências.
         </p>
 
-        <!-- COLAR SALDO DE ESTOQUE -->
-        <div class="card bg-light p-3 mb-3 border">
-          <div class="row g-3 align-items-end">
+        <div class="card bg-light p-3 mb-4 border">
+          <div class="row g-3">
             <div class="col-md-8">
-              <label for="txtSaldoEstoqueTipo" class="form-label fw-bold text-dark mb-1">
-                Colar Saldo de Estoque:
-              </label>
-              <small class="text-muted d-block mb-2">Cole código e quantidade (ex: COD01 10)</small>
+              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque:</label>
+              <small class="text-muted d-block mb-2">Cole as colunas diretamente aqui (ex: COD01 10)</small>
               <textarea id="txtSaldoEstoqueTipo" class="form-control" rows="3" placeholder="COD01&#9;10&#10;COD02&#9;5"></textarea>
             </div>
-            <div class="col-md-4">
-              <div class="mb-2">
+            <div class="col-md-4 d-flex flex-column justify-content-between">
+              <div>
                 <small class="text-muted d-block fw-semibold">Última Atualização:</small>
-                <span id="txtUltimaAtualizacaoTipo" class="fw-bold text-primary small">Nenhuma atualização salva</span>
+                <span id="txtUltimaAtualizacaoTipo" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
               </div>
-              <button type="button" class="btn btn-success fw-bold w-100 py-2" onclick="salvarSaldoEstoqueTipoDinamico()">
+              <button type="button" class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoqueTipoDinamico()">
                 <i class="bi bi-save"></i> Salvar Saldo
               </button>
             </div>
           </div>
         </div>
 
-        <!-- COLAR CÓDIGOS PARA CONTAGEM -->
-        <div class="card bg-white p-3 mb-4 border">
+        <div class="card bg-white p-3 mb-4 border shadow-sm">
           <div class="row g-3 align-items-end">
             <div class="col-md-9">
-              <label for="txtCodigosContarTipo" class="form-label fw-bold text-dark mb-1">
-                Colar Códigos para Contagem:
-              </label>
+              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
               <textarea id="txtCodigosContarTipo" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
             </div>
             <div class="col-md-3">
-              <button type="button" class="btn btn-primary fw-bold w-100 py-2" onclick="salvarCodigosTipoDinamico()">
-                <i class="bi bi-plus-circle"></i> Salvar no Mês
+              <button type="button" class="btn btn-primary fw-bold w-100" onclick="salvarCodigosTipoDinamico()">
+                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
               </button>
             </div>
           </div>
         </div>
 
-        <!-- FILTROS DE MÊS E ANO -->
-        <div class="row g-2 align-items-end mb-4">
-          <div class="col-6 col-md-3">
-            <label for="mes-tipo" class="form-label fw-semibold mb-1">Mês:</label>
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-3">
+            <label for="mes-tipo" class="form-label fw-semibold">Mês:</label>
             <select id="mes-tipo" class="form-select" onchange="carregarDadosTipoDinamico()">
-              <option value="1">01 - Janeiro</option>
-              <option value="2">02 - Fevereiro</option>
-              <option value="3">03 - Março</option>
-              <option value="4">04 - Abril</option>
-              <option value="5">05 - Maio</option>
-              <option value="6">06 - Junho</option>
-              <option value="7">07 - Julho</option>
-              <option value="8">08 - Agosto</option>
-              <option value="9">09 - Setembro</option>
-              <option value="10">10 - Outubro</option>
-              <option value="11">11 - Novembro</option>
-              <option value="12" selected>12 - Dezembro</option>
+              <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
+              <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
+              <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
+              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-6 col-md-2">
-            <label for="ano-tipo" class="form-label fw-semibold mb-1">Ano:</label>
+          <div class="col-md-2">
+            <label for="ano-tipo" class="form-label fw-semibold">Ano:</label>
             <input type="number" id="ano-tipo" class="form-control" value="2026" onchange="carregarDadosTipoDinamico()">
           </div>
-          <div class="col-12 col-md-3">
-            <button type="button" class="btn btn-secondary fw-bold w-100 py-2" onclick="carregarDadosTipoDinamico()">
-              Filtrar Pendentes
-            </button>
+          <div class="col-md-3">
+            <button type="button" class="btn btn-secondary fw-bold w-100" onclick="carregarDadosTipoDinamico()">Filtrar Pendentes</button>
           </div>
         </div>
 
-        <!-- TABELA 1: SALDOS SALVOS -->
-        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-          <h5 class="text-dark m-0">Saldos Salvos</h5>
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+          <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldosTipo" aria-expanded="true" aria-controls="collapseSaldosTipo">
-            Recolher / Expandir
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
           </button>
         </div>
         <div class="collapse show" id="collapseSaldosTipo">
           <div class="table-responsive mb-4">
-            <table id="tabela-saldos-tipo" class="table table-bordered table-striped align-middle mb-0">
+            <table id="tabela-saldos-tipo" class="table table-bordered table-striped align-middle">
               <thead class="table-dark">
                 <tr>
                   <th>Mês/Ano</th>
                   <th>Código</th>
                   <th>Quantidade</th>
-                  <th style="width: 130px;">Ações</th>
+                  <th style="width: 140px;">Ações</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td>
-                </tr>
+                <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- TABELA 2: ITENS QUE FALTAM CONTAR -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-2">
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <h5 id="titulo-tabela-faltam-tipo" class="text-dark m-0">Itens que Faltam Contar</h5>
-            <span id="contador-pendentes-tipo" class="badge bg-warning text-dark px-2 py-1">
+        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+          <div>
+            <h5 id="titulo-tabela-faltam-tipo" class="text-dark m-0 d-inline-block me-2">Produtos que Faltam Contar</h5>
+            <div id="contador-pendentes-tipo" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
               Total por contar: 0
-            </span>
+            </div>
           </div>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltamTipo" aria-expanded="true" aria-controls="collapseFaltamTipo">
-            Recolher / Expandir
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
           </button>
         </div>
         <div class="collapse show" id="collapseFaltamTipo">
           <div class="table-responsive">
-            <table id="tabela-tipo-faltam" class="table table-bordered table-striped align-middle mb-0">
+            <table id="tabela-tipo-faltam" class="table table-bordered table-striped align-middle">
               <thead class="table-dark">
                 <tr>
                   <th>Data</th>
                   <th>Código</th>
-                  <th style="width: 130px;">Ações</th>
+                  <th style="width: 140px;">Ações</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td>
-                </tr>
+                <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
               </tbody>
             </table>
           </div>
@@ -539,7 +339,7 @@
 </body>
 </html>
         
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
   <script>
 
 
