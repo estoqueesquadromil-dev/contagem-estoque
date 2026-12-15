@@ -154,7 +154,7 @@
         <h4 class="text-primary mb-3">Consultar Movimentação & Lotes</h4>
 
         <div class="row mb-3 align-items-end g-2">
-          <div class="col-md-2">
+          <div class="col-6 col-md-2">
             <label class="form-label fw-semibold">Mês:</label>
             <select id="selectMesConsulta" class="form-select form-select-sm">
               <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
@@ -163,13 +163,13 @@
               <option value="10">10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-md-2">
+          <div class="col-6 col-md-1">
             <label class="form-label fw-semibold">Ano:</label>
             <select id="selectAnoConsulta" class="form-select form-select-sm">
               <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
             </select>
           </div>
-          <div class="col-md-2">
+          <div class="col-6 col-md-2">
             <label class="form-label fw-semibold">Filtrar por Tipo:</label>
             <select id="filtroTipoConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
               <option value="">Todos os Tipos</option>
@@ -179,17 +179,24 @@
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
-          <div class="col-md-2">
+          <div class="col-6 col-md-2">
+            <label class="form-label fw-semibold">Diferença:</label>
+            <select id="filtroDiferencaConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
+              <option value="com_diferenca" selected>Com diferença (+ e - / sem 0)</option>
+              <option value="todos">Todos (incluindo 0)</option>
+              <option value="maior_zero">Apenas a mais (+)</option>
+              <option value="menor_zero">Apenas a menos (-)</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2">
             <label class="form-label fw-semibold">Filtrar por Código:</label>
             <input type="text" id="filtroCodigoConsulta" class="form-control form-control-sm" placeholder="Digite o código..." onkeyup="filtrarTabelaConsulta()">
           </div>
-          <div class="col-md-2">
-            <button class="btn btn-secondary btn-sm w-100 fw-bold" onclick="consultarMovimentacao()">Filtrar / Recarregar</button>
-          </div>
-
-          <div class="col-md-2 d-flex gap-1 justify-content-end">
-            <button class="btn btn-warning btn-sm fw-bold text-dark px-2" onclick="atualizarStatusLote('Sim')" title="Marcar como Processado">Processado</button>
-            <button class="btn btn-outline-secondary btn-sm fw-bold px-2" onclick="atualizarStatusLote('Não')" title="Marcar como Pendente">Pendente</button>
+          <div class="col-12 col-md-3 d-flex flex-wrap gap-1 justify-content-md-end">
+            <button type="button" class="btn btn-secondary btn-sm fw-bold" onclick="consultarMovimentacao()">Filtrar / Recarregar</button>
+            <button type="button" id="btnBaixarExcelConsulta" class="btn btn-success btn-sm fw-bold" onclick="baixarExcelConsulta()">Baixar Excel</button>
+            <button type="button" class="btn btn-warning btn-sm fw-bold text-dark px-2" onclick="atualizarStatusLote('Sim')" title="Marcar como Processado">Processado</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-bold px-2" onclick="atualizarStatusLote('Não')" title="Marcar como Pendente">Pendente</button>
           </div>
         </div>
 
@@ -2029,6 +2036,100 @@
         alert('Erro de comunicação ao salvar saldo.');
       }
     }
+
+
+
+    // Supondo que "dadosConsultaAtual" guarde os itens carregados do backend (/consultar_movimentacao)
+let dadosConsultaAtual = [];
+let itensFiltradosConsulta = [];
+
+function obterItensFiltradosConsulta() {
+  const filtroDif = document.getElementById("filtroDiferencaConsulta")?.value || "com_diferenca";
+  // Se você tiver outros filtros na consulta (ex: código, tipo, status), aplique-os aqui também:
+  const termoCodigo = (document.getElementById("filtroCodigoConsulta")?.value || "").trim().toUpperCase();
+  const tipoSelecionado = (document.getElementById("filtroTipoConsulta")?.value || "").trim();
+
+  return (dadosConsultaAtual || []).filter((item) => {
+    const dif = Number(item.Diferenca ?? (Number(item.Quantidade || 0) - Number(item.SaldoEstoque || 0)));
+    const cod = String(item["Código"] || item.Codigo || "").toUpperCase();
+    const tipo = String(item.Tipo || "").trim();
+
+    if (termoCodigo && !cod.includes(termoCodigo)) return false;
+    if (tipoSelecionado && tipoSelecionado !== "TODOS" && tipo !== tipoSelecionado) return false;
+
+    if (filtroDif === "com_diferenca") return dif !== 0;
+    if (filtroDif === "maior_zero") return dif > 0;
+    if (filtroDif === "menor_zero") return dif < 0;
+    return true; // "todos"
+  });
+}
+
+function aplicarFiltroEAtualizar() {
+  itensFiltradosConsulta = obterItensFiltradosConsulta();
+  renderizarTabelaConsulta(itensFiltradosConsulta); // chame aqui a sua função que desenha as linhas da tabela
+}
+
+function baixarExcelConsulta() {
+  const listaParaExportar = obterItensFiltradosConsulta();
+
+  if (!listaParaExportar.length) {
+    alert("Não há itens no filtro atual para exportar.");
+    return;
+  }
+
+  const linhas = listaParaExportar.map((item) => {
+    const saldo = Number(item.SaldoEstoque ?? 0);
+    const qtd = Number(item.Quantidade ?? 0);
+    const dif = Number(item.Diferenca ?? (qtd - saldo));
+
+    return {
+      "ID": item.ID || "",
+      "Data": item.Data || "",
+      "Código": item["Código"] || item.Codigo || "",
+      "Tipo": item.Tipo || "",
+      "Saldo Estoque": saldo,
+      "Quantidade Contada": qtd,
+      "Diferença": dif,
+      "Inventário Feito": item["Inventario Feito"] || "Não"
+    };
+  });
+
+  const mes = document.getElementById("selectMesConsulta")?.value || "mes";
+  const ano = document.getElementById("selectAnoConsulta")?.value || "ano";
+  const filtroAtual = document.getElementById("filtroDiferencaConsulta")?.value || "filtro";
+  const nomeArquivo = `consulta_estoque_${mes}_${ano}_${filtroAtual}`;
+
+  // Se a página já tiver a biblioteca SheetJS (XLSX) carregada, gera .xlsx real:
+  if (typeof XLSX !== "undefined") {
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(linhas);
+    XLSX.utils.book_append_sheet(wb, ws, "Consulta");
+    XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+    return;
+  }
+
+  // Fallback sem biblioteca externa: gera CSV com separador ';' e BOM UTF-8 (abre direto no Excel BR)
+  const cabecalhos = Object.keys(linhas[0]);
+  const escaparCsv = (val) => {
+    const s = String(val ?? "");
+    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  const csvLinhas = [
+    cabecalhos.map(escaparCsv).join(";"),
+    ...linhas.map((obj) => cabecalhos.map((col) => escaparCsv(obj[col])).join(";"))
+  ];
+
+  const blob = new Blob(["\uFEFF" + csvLinhas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${nomeArquivo}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
     async function salvarCodigosTipoDinamico() {
       const tipo = window.tipoSelecionadoAtual;
