@@ -243,9 +243,11 @@ def salvar_lote():
                 if c_existente:
                     codigos_ja_existentes_no_mes.add(c_existente)
 
-            # Se a aba já existia com 8 colunas, adiciona os cabeçalhos nas colunas I e J
+# Se a aba já existia com 8 colunas, expande e adiciona os cabeçalhos nas colunas I e J
             primeira_linha = sheet_mov.row_values(1)
             if primeira_linha and len(primeira_linha) < 10:
+                if sheet_mov.col_count < 10:
+                    sheet_mov.add_cols(10 - sheet_mov.col_count)
                 sheet_mov.update('I1:J1', [["Usuário", "Data Hora Lancamento"]])
         except gspread.exceptions.WorksheetNotFound:
             sheet_mov = planilha.add_worksheet(title=data_lote, rows="1000", cols="10")
