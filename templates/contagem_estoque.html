@@ -104,6 +104,7 @@
     <a href="#" class="nav-link-item" onclick="mostrarSecaoSemiAcabado(this)"><i class="bi bi-clock-history"></i> Semi Acabado</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)"><i class="bi bi-layers"></i> Subproduto</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecaoConfiguracao(this)"><i class="bi bi-gear"></i> Configuração</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoUsuarioContagem(this)"><i class="bi bi-bar-chart-steps"></i> Usuário Contagem</a>
   </nav>
 
   <main class="main-content" id="mainContent">
@@ -873,9 +874,83 @@
       </div>
     </section>
 
+
+    <!-- SEÇÃO: USUÁRIO CONTAGEM -->
+    <section id="sec-usuario-contagem" class="page-section">
+      <div class="card p-4 mb-4">
+        <h4 class="text-primary mb-3">Contagem por Usuário e Tipo</h4>
+
+        <div class="row g-2 align-items-end mb-4">
+          <div class="col-6 col-md-2">
+            <label for="selectMesUsuarioContagem" class="form-label fw-semibold">Mês:</label>
+            <select id="selectMesUsuarioContagem" class="form-select form-select-sm" onchange="carregarUsuarioContagem()">
+              <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
+              <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
+              <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
+              <option value="10">10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label for="selectAnoUsuarioContagem" class="form-label fw-semibold">Ano:</label>
+            <select id="selectAnoUsuarioContagem" class="form-select form-select-sm" onchange="carregarUsuarioContagem()">
+              <option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="filtroTipoUsuarioContagem" class="form-label fw-semibold">Tipo do Produto:</label>
+            <select id="filtroTipoUsuarioContagem" class="form-select form-select-sm" onchange="renderizarUsuarioContagem()">
+              <option value="">Todos os Tipos</option>
+              <option value="Acessório Primário">Acessório Primário</option>
+              <option value="Acessório Almoxarifado">Acessórios Almoxarifado</option>
+              <option value="Semiacabado">Semi Acabado</option>
+              <option value="Subproduto">Subproduto</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="filtroDifUsuarioContagem" class="form-label fw-semibold">Diferença:</label>
+            <select id="filtroDifUsuarioContagem" class="form-select form-select-sm" onchange="renderizarUsuarioContagem()">
+              <option value="todos" selected>Todos (incluindo 0)</option>
+              <option value="com_diferenca">Com diferença (+ e - / sem 0)</option>
+              <option value="maior_zero">Apenas a mais (+)</option>
+              <option value="menor_zero">Apenas a menos (-)</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2">
+            <button type="button" class="btn btn-secondary btn-sm fw-bold w-100" onclick="carregarUsuarioContagem()">
+              <i class="bi bi-arrow-clockwise"></i> Atualizar
+            </button>
+          </div>
+        </div>
+
+        <div class="card border p-3 mb-4">
+          <div style="height: 360px; position: relative;">
+            <canvas id="graficoUsuarioContagem"></canvas>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped align-middle">
+            <thead class="table-dark">
+              <tr>
+                <th>Usuário</th>
+                <th>Tipo</th>
+                <th>SKUs Contados</th>
+                <th>Quantidade Contada</th>
+              </tr>
+            </thead>
+            <tbody id="corpoTabelaUsuarioContagem">
+              <tr><td colspan="4" class="text-center text-muted">Nenhum registro carregado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
   <script>
     let produtoSelecionado = null;
     let listaLote = [];
@@ -2477,6 +2552,164 @@ const _fetchOriginal = window.fetch.bind(window);
     function irParaNovaContagem() {
       const linkNovaContagem = document.querySelector('.sidebar a[onclick*="mostrarSecao(\'lancar\'"]');
       mostrarSecao('lancar', linkNovaContagem || null);
+    }
+
+
+
+
+    let dadosUsuarioContagem = [];
+    let chartUsuarioContagem = null;
+
+    function mostrarSecaoUsuarioContagem(elem) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      const sec = document.getElementById('sec-usuario-contagem');
+      if (sec) sec.classList.add('active');
+      if (elem) elem.classList.add('active');
+
+      const mesAtual = document.getElementById('selectMesConsulta')?.value;
+      const anoAtual = document.getElementById('selectAnoConsulta')?.value;
+      if (mesAtual && document.getElementById('selectMesUsuarioContagem')) {
+        document.getElementById('selectMesUsuarioContagem').value = mesAtual;
+      }
+      if (anoAtual && document.getElementById('selectAnoUsuarioContagem')) {
+        document.getElementById('selectAnoUsuarioContagem').value = anoAtual;
+      }
+
+      carregarUsuarioContagem();
+    }
+
+    async function carregarUsuarioContagem() {
+      const mes = document.getElementById('selectMesUsuarioContagem')?.value || '12';
+      const ano = document.getElementById('selectAnoUsuarioContagem')?.value || '2026';
+      const dataConsulta = `${mes}/${ano}`;
+
+      try {
+        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataConsulta)}`);
+        const dados = await res.json();
+        dadosUsuarioContagem = (dados.sucesso && Array.isArray(dados.itens)) ? dados.itens : [];
+        renderizarUsuarioContagem();
+      } catch (e) {
+        console.error('Erro ao carregar contagem por usuário:', e);
+        dadosUsuarioContagem = [];
+        renderizarUsuarioContagem();
+      }
+    }
+
+    function renderizarUsuarioContagem() {
+      const tipoFiltro = (document.getElementById('filtroTipoUsuarioContagem')?.value || '').trim();
+      const difFiltro = document.getElementById('filtroDifUsuarioContagem')?.value || 'todos';
+
+      const itensFiltrados = dadosUsuarioContagem.filter(item => {
+        const tipo = String(item.Tipo ?? '').trim();
+        const saldo = Number(item.SaldoEstoque ?? 0);
+        const qtd = Number(item.Quantidade ?? 0);
+        const dif = item.Diferenca !== undefined && item.Diferenca !== null && item.Diferenca !== ''
+          ? Number(item.Diferenca)
+          : (qtd - saldo);
+
+        if (tipoFiltro && tipo !== tipoFiltro) return false;
+        if (difFiltro === 'com_diferenca') return dif !== 0;
+        if (difFiltro === 'maior_zero') return dif > 0;
+        if (difFiltro === 'menor_zero') return dif < 0;
+        return true;
+      });
+
+      const usuariosSet = new Set();
+      const tiposSet = new Set();
+      const agrupado = new Map();
+
+      itensFiltrados.forEach(item => {
+        const usr = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const tipo = String(item.Tipo || 'Semiacabado').trim() || 'Semiacabado';
+        const qtd = Number(item.Quantidade ?? 0);
+
+        usuariosSet.add(usr);
+        tiposSet.add(tipo);
+
+        const chave = `${usr}||${tipo}`;
+        const atual = agrupado.get(chave) || { usuario: usr, tipo: tipo, skus: 0, quantidade: 0 };
+        atual.skus += 1;
+        atual.quantidade += qtd;
+        agrupado.set(chave, atual);
+      });
+
+      const linhasTabela = Array.from(agrupado.values()).sort((a, b) =>
+        a.usuario.localeCompare(b.usuario) || b.quantidade - a.quantidade
+      );
+
+      const tbody = document.getElementById('corpoTabelaUsuarioContagem');
+      if (tbody) {
+        if (!linhasTabela.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Nenhum registro para o filtro selecionado.</td></tr>';
+        } else {
+          tbody.innerHTML = linhasTabela.map(r => `
+            <tr>
+              <td><strong>${r.usuario}</strong></td>
+              <td><span class="badge bg-info text-dark">${r.tipo}</span></td>
+              <td>${r.skus}</td>
+              <td><strong>${r.quantidade}</strong></td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      const canvas = document.getElementById('graficoUsuarioContagem');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      if (chartUsuarioContagem) {
+        chartUsuarioContagem.destroy();
+        chartUsuarioContagem = null;
+      }
+
+      const labelsUsuarios = Array.from(usuariosSet).sort((a, b) => a.localeCompare(b));
+      const listaTipos = tipoFiltro ? [tipoFiltro] : Array.from(tiposSet).sort((a, b) => a.localeCompare(b));
+      const cores = ['#0d6efd', '#198754', '#ffc107', '#6f42c1', '#0dcaf0', '#dc3545'];
+
+      const datasets = listaTipos.map((tipoNome, idx) => ({
+        label: tipoNome,
+        data: labelsUsuarios.map(usr => {
+          const registro = agrupado.get(`${usr}||${tipoNome}`);
+          return registro ? registro.quantidade : 0;
+        }),
+        backgroundColor: cores[idx % cores.length],
+        borderRadius: 4
+      }));
+
+      chartUsuarioContagem = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labelsUsuarios.length ? labelsUsuarios : ['Sem dados'],
+          datasets: datasets.length ? datasets : [{
+            label: 'Quantidade Contada',
+            data: [0],
+            backgroundColor: '#adb5bd'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            title: {
+              display: true,
+              text: `Quantidade Contada por Usuário e Tipo (${mesAnoLabel()})`
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 }
+            }
+          }
+        }
+      });
+    }
+
+    function mesAnoLabel() {
+      const m = document.getElementById('selectMesUsuarioContagem')?.value || '12';
+      const a = document.getElementById('selectAnoUsuarioContagem')?.value || '2026';
+      return `${m}/${a}`;
     }
     
   </script>
