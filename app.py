@@ -316,6 +316,8 @@ def consultar_movimentacao():
                 qtd_int = _converter_para_inteiro(r.get("Quantidade Contada", r.get("Quantidade", 0)))
                 diferenca = qtd_int - saldo_estoque
 
+                usuario_reg = str(r.get("Usuário", "") or "").strip() or "Sem usuário"
+
                 itens_formatados.append({
                     "ID": str(r.get("ID", "")),
                     "Data": str(r.get("Data", "")),
@@ -324,7 +326,8 @@ def consultar_movimentacao():
                     "Quantidade": qtd_int,
                     "Diferenca": diferenca,
                     "Tipo": tipo_prod,
-                    "Inventario Feito": str(r.get("Inventario Feito", "Não"))
+                    "Inventario Feito": str(r.get("Inventario Feito", "Não")),
+                    "Usuario": usuario_reg
                 })
 
             return jsonify({"sucesso": True, "itens": itens_formatados})
