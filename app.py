@@ -13,11 +13,15 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 
+
+
+app = Flask(__name__)
+
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "chave-secreta-contagem-estoque-2026")
 NOME_ABA_USUARIOS = "USUARIOS"
 
 
-app = Flask(__name__)
+
 
 # Nome oficial da planilha principal de contagem
 NOME_PLANILHA = 'todos_produtos_contagem'
