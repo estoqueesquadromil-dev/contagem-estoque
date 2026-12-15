@@ -7,19 +7,114 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
   <style>
-    body { background-color: #f8f9fa; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    .top-navbar { height: 60px; background-color: #212529; color: white; display: flex; align-items: center; padding: 0 20px; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; }
-    .btn-toggle { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; margin-right: 15px; }
-    .sidebar { width: 250px; position: fixed; top: 60px; bottom: 0; left: 0; background-color: #343a40; padding-top: 20px; transition: all 0.3s; z-index: 999; }
-    .sidebar.collapsed { left: -250px; }
-    .sidebar a { padding: 12px 20px; text-decoration: none; font-size: 1rem; color: #adb5bd; display: flex; align-items: center; gap: 10px; }
-    .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #0d6efd; }
-    .main-content { margin-top: 60px; margin-left: 250px; padding: 25px; transition: all 0.3s; }
-    .main-content.expanded { margin-left: 0; }
-    .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: none; }
-    .page-section { display: none; }
-    .page-section.active { display: block; }
-    
+    body {
+      background-color: #f8f9fa;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .top-navbar {
+      height: 60px;
+      background-color: #212529;
+      color: white;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    .btn-toggle {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      margin-right: 12px;
+      padding: 4px 8px;
+    }
+
+    .sidebar {
+      width: 260px;
+      position: fixed;
+      top: 60px;
+      bottom: 0;
+      left: 0;
+      background-color: #343a40;
+      padding-top: 16px;
+      transition: all 0.25s ease;
+      z-index: 999;
+      overflow-y: auto;
+    }
+
+    .sidebar.collapsed {
+      left: -260px;
+    }
+
+    .sidebar a {
+      padding: 13px 18px;
+      text-decoration: none;
+      font-size: 0.98rem;
+      color: #adb5bd;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .sidebar a:hover,
+    .sidebar a.active {
+      color: #fff;
+      background-color: #0d6efd;
+    }
+
+    .main-content {
+      margin-top: 60px;
+      margin-left: 260px;
+      padding: 20px;
+      transition: all 0.25s ease;
+    }
+
+    .main-content.expanded {
+      margin-left: 0;
+    }
+
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+      border: none;
+    }
+
+    .page-section {
+      display: none;
+    }
+
+    .page-section.active {
+      display: block;
+    }
+
+    /* Barra rápida para tablet e telas menores */
+    .quick-tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .quick-tabs-bar .btn {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      white-space: normal;
+      line-height: 1.2;
+    }
+
     .suggestion-box {
       position: absolute;
       top: 100%;
@@ -31,9 +126,10 @@
       max-height: 250px;
       overflow-y: auto;
       z-index: 1050;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
       display: none;
     }
+
     .suggestion-item {
       padding: 10px 14px;
       cursor: pointer;
@@ -41,180 +137,240 @@
       font-size: 0.9rem;
       color: #212529;
     }
+
     .suggestion-item:hover {
       background-color: #0d6efd;
       color: #ffffff;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar {
+        left: -260px;
+      }
+      .sidebar.open {
+        left: 0;
+      }
+      .main-content {
+        margin-left: 0;
+        padding: 14px;
+      }
+      .btn {
+        min-height: 42px;
+      }
     }
   </style>
 </head>
 <body>
 
   <header class="top-navbar">
-    <button class="btn-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+    <button type="button" class="btn-toggle" onclick="toggleSidebar()" aria-label="Menu">
+      <i class="bi bi-list"></i>
+    </button>
     <h5 class="m-0 fw-bold">Sistema de Contagem de Estoque</h5>
   </header>
 
   <nav class="sidebar" id="sidebar">
-    <a href="#" class="nav-link-item active" onclick="mostrarSecao('lancar', this)"><i class="bi bi-plus-circle"></i> Nova Contagem</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecao('consultar', this)"><i class="bi bi-journal-text"></i> Consultar Lotes</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoSemiAcabado(this)"><i class="bi bi-clock-history"></i> Semi_Acabado (Falta Contar)</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoAcessorios(this)"><i class="bi bi-box-seam"></i> Acessórios (Falta Contar)</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Almoxarifado', this)"><i class="bi bi-tools"></i> Acess. Almoxarifado</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Folha de Porta Madeira', this)"><i class="bi bi-door-closed"></i> Folha Porta Madeira</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Perfil', this)"><i class="bi bi-columns-gap"></i> Perfil</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Produto Acabado', this)"><i class="bi bi-check2-square"></i> Produto Acabado</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)"><i class="bi bi-layers"></i> Subproduto</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Vidro Temperado', this)"><i class="bi bi-window"></i> Vidro Temperado</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Vidros', this)"><i class="bi bi-grid"></i> Vidros</a>
+    <a href="#" class="nav-link-item active" onclick="mostrarSecao('lancar', this)">
+      <i class="bi bi-plus-circle"></i> Nova Contagem
+    </a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecao('consultar', this)">
+      <i class="bi bi-journal-text"></i> Consultar Lotes
+    </a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Primário', this)">
+      <i class="bi bi-box-seam"></i> Acessório Primário
+    </a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado', this)">
+      <i class="bi bi-tools"></i> Acessórios Almoxarifado
+    </a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Semi Acabado', this)">
+      <i class="bi bi-clock-history"></i> Semi Acabado
+    </a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)">
+      <i class="bi bi-layers"></i> Subproduto
+    </a>
   </nav>
+
   <main class="main-content" id="mainContent">
-    
-<!-- SEÇÃO 1: LANÇAR -->
+
+    <!-- ATALHO RÁPIDO DAS 4 CATEGORIAS (OTIMIZADO PARA TABLET) -->
+    <div class="quick-tabs-bar">
+      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Acessório Primário')">
+        <i class="bi bi-box-seam"></i> Acessório Primário
+      </button>
+      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado')">
+        <i class="bi bi-tools"></i> Acessórios Almoxarifado
+      </button>
+      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Semi Acabado')">
+        <i class="bi bi-clock-history"></i> Semi Acabado
+      </button>
+      <button type="button" class="btn btn-outline-primary fw-semibold" onclick="mostrarSecaoTipoDinamico('Subproduto')">
+        <i class="bi bi-layers"></i> Subproduto
+      </button>
+    </div>
+
+    <!-- SEÇÃO 1: LANÇAR CONTAGEM -->
     <section id="sec-lancar" class="page-section active">
-      <div class="card p-4 mb-4">
+      <div class="card p-3 p-md-4 mb-4">
         <h4 class="text-primary mb-3">Lançar Nova Contagem</h4>
 
-        <div class="row mb-3">
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Mês da Contagem:</label>
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-6">
+            <label for="selectMes" class="form-label fw-semibold">Mês da Contagem:</label>
             <select id="selectMes" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
-              <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
-              <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
-              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+              <option value="01">01 - Janeiro</option>
+              <option value="02">02 - Fevereiro</option>
+              <option value="03">03 - Março</option>
+              <option value="04">04 - Abril</option>
+              <option value="05">05 - Maio</option>
+              <option value="06">06 - Junho</option>
+              <option value="07">07 - Julho</option>
+              <option value="08">08 - Agosto</option>
+              <option value="09">09 - Setembro</option>
+              <option value="10">10 - Outubro</option>
+              <option value="11">11 - Novembro</option>
+              <option value="12" selected>12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-md-6">
-            <label class="form-label fw-semibold">Ano:</label>
+          <div class="col-6 col-md-6">
+            <label for="selectAno" class="form-label fw-semibold">Ano:</label>
             <select id="selectAno" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
             </select>
           </div>
         </div>
 
         <div class="row g-2 mb-2">
-          <div class="col-md-4 position-relative">
-            <label class="form-label fw-semibold">Código do Produto:</label>
+          <div class="col-12 col-md-4 position-relative">
+            <label for="inputProduto" class="form-label fw-semibold">Código do Produto:</label>
             <input type="text" id="inputProduto" class="form-control" placeholder="Digite o código ou descrição..." autocomplete="off">
             <div id="caixaSugestoes" class="suggestion-box"></div>
           </div>
-          <div class="col-md-3">
-            <label class="form-label fw-semibold">Tipo do Produto:</label>
+          <div class="col-12 col-md-3">
+            <label for="selectTipo" class="form-label fw-semibold">Categoria:</label>
             <select id="selectTipo" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="Produto Acabado">Produto Acabado</option>
-              <option value="Acessório Primário">Acessório Primário</option>
-              <option value="Acessório Almoxarifado">Acessório Almoxarifado</option>
-              <option value="Folha de Porta Madeira">Folha de Porta Madeira</option>
-              <option value="Perfil">Perfil</option>
-              <option value="Vidro Temperado">Vidro Temperado</option>
-              <option value="Vidros">Vidros</option>
-              <option value="Semiacabado" selected>Semiacabado</option>
+              <option value="Acessório Primário" selected>Acessório Primário</option>
+              <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
+              <option value="Semi Acabado">Semi Acabado</option>
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Quantidade:</label>
-            <input type="number" id="inputQtd" class="form-control" value="0" min="0" oninput="calcularDiferencaSaldo()">
+          <div class="col-6 col-md-2">
+            <label for="inputQtd" class="form-label fw-semibold">Quantidade:</label>
+            <input type="number" id="inputQtd" class="form-control" min="0" placeholder="" oninput="calcularDiferencaSaldo()">
           </div>
-          <div class="col-md-3 d-flex align-items-end">
-            <button class="btn btn-success w-100 fw-bold" onclick="adicionarItem()"><i class="bi bi-plus-lg"></i> Adicionar</button>
+          <div class="col-6 col-md-3 d-flex align-items-end">
+            <button type="button" class="btn btn-success w-100 fw-bold" onclick="adicionarItem()">
+              <i class="bi bi-plus-lg"></i> Adicionar
+            </button>
           </div>
         </div>
-        <!-- PAINEL DE INFORMAÇÕES DO SALDO DE ESTOQUE DA PESQUISA -->
-        <div id="painelSaldo" class="alert alert-secondary py-2 px-3 my-3 d-flex justify-content-around align-items-center rounded-3">
+
+        <!-- PAINEL DE SALDO E DIFERENÇA -->
+        <div id="painelSaldo" class="alert alert-secondary py-2 px-3 my-3 d-flex flex-wrap justify-content-around align-items-center gap-2 rounded-3">
           <div>
             <small class="text-muted d-block fw-semibold">Saldo em Estoque:</small>
             <span id="txtSaldoItem" class="fw-bold fs-5 text-dark">0</span>
           </div>
-          <div class="border-start ps-4">
-            <small class="text-muted d-block fw-semibold">Diferença (Qtd Contada - Saldo):</small>
+          <div class="border-start ps-3">
+            <small class="text-muted d-block fw-semibold">Diferença (Contada - Saldo):</small>
             <span id="txtDiferencaSaldo" class="fw-bold fs-5 text-primary">0</span>
           </div>
         </div>
 
         <div class="table-responsive mt-2">
           <table class="table table-striped align-middle">
-            <thead>
+            <thead class="table-light">
               <tr>
                 <th>Código</th>
-                <th>Tipo</th>
+                <th>Categoria</th>
                 <th>Saldo Estoque</th>
-                <th>Quantidade Contada</th>
+                <th>Qtd. Contada</th>
                 <th>Diferença</th>
                 <th style="width: 140px;">Ações</th>
               </tr>
             </thead>
             <tbody id="corpoTabela">
-              <tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>
+              <tr>
+                <td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
-        
         <div class="d-flex justify-content-end mt-3">
-          <button id="btnSalvar" class="btn btn-primary btn-lg fw-bold" onclick="salvarLote()">Salvar Contagem</button>
+          <button type="button" id="btnSalvar" class="btn btn-primary btn-lg fw-bold" onclick="salvarLote()">
+            Salvar Contagem
+          </button>
         </div>
       </div>
     </section>
 
-<!-- SEÇÃO 2: CONSULTAR -->
+    <!-- SEÇÃO 2: CONSULTAR LOTES -->
     <section id="sec-consultar" class="page-section">
-      <div class="card p-4 mb-4">
-        <h4 class="text-primary mb-3">Consultar Movimentação & Lotes</h4>
+      <div class="card p-3 p-md-4 mb-4">
+        <h4 class="text-primary mb-3">Consultar Movimentação &amp; Lotes</h4>
 
-
-        <!-- FILTROS E BOTÕES DE STATUS NA PARTE DE CIMA -->
-<!-- FILTROS E BOTÕES DE STATUS NA PARTE DE CIMA -->
         <div class="row mb-3 align-items-end g-2">
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Mês:</label>
+          <div class="col-6 col-md-2">
+            <label for="selectMesConsulta" class="form-label fw-semibold">Mês:</label>
             <select id="selectMesConsulta" class="form-select form-select-sm">
-              <option value="01">01 - Janeiro</option><option value="02">02 - Fevereiro</option><option value="03">03 - Março</option>
-              <option value="04">04 - Abril</option><option value="05">05 - Maio</option><option value="06">06 - Junho</option>
-              <option value="07">07 - Julho</option><option value="08">08 - Agosto</option><option value="09">09 - Setembro</option>
-              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+              <option value="01">01 - Janeiro</option>
+              <option value="02">02 - Fevereiro</option>
+              <option value="03">03 - Março</option>
+              <option value="04">04 - Abril</option>
+              <option value="05">05 - Maio</option>
+              <option value="06">06 - Junho</option>
+              <option value="07">07 - Julho</option>
+              <option value="08">08 - Agosto</option>
+              <option value="09">09 - Setembro</option>
+              <option value="10">10 - Outubro</option>
+              <option value="11">11 - Novembro</option>
+              <option value="12" selected>12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Ano:</label>
+          <div class="col-6 col-md-2">
+            <label for="selectAnoConsulta" class="form-label fw-semibold">Ano:</label>
             <select id="selectAnoConsulta" class="form-select form-select-sm">
-              <option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+              <option value="2026" selected>2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
             </select>
           </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Filtrar por Tipo:</label>
+          <div class="col-12 col-md-2">
+            <label for="filtroTipoConsulta" class="form-label fw-semibold">Categoria:</label>
             <select id="filtroTipoConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
-              <option value="">Todos os Tipos</option>
-              <option value="Produto Acabado">Produto Acabado</option>
+              <option value="">Todas as Categorias</option>
               <option value="Acessório Primário">Acessório Primário</option>
-              <option value="Acessório Almoxarifado">Acessório Almoxarifado</option>
-              <option value="Folha de Porta Madeira">Folha de Porta Madeira</option>
-              <option value="Perfil">Perfil</option>
-              <option value="Vidro Temperado">Vidro Temperado</option>
-              <option value="Vidros">Vidros</option>
-              <option value="Semiacabado">Semiacabado</option>
+              <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
+              <option value="Semi Acabado">Semi Acabado</option>
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold">Filtrar por Código:</label>
+          <div class="col-12 col-md-2">
+            <label for="filtroCodigoConsulta" class="form-label fw-semibold">Código:</label>
             <input type="text" id="filtroCodigoConsulta" class="form-control form-control-sm" placeholder="Digite o código..." onkeyup="filtrarTabelaConsulta()">
           </div>
-          <div class="col-md-2">
-            <button class="btn btn-secondary btn-sm w-100 fw-bold" onclick="consultarMovimentacao()">Filtrar / Recarregar</button>
+          <div class="col-12 col-md-2">
+            <button type="button" class="btn btn-secondary btn-sm w-100 fw-bold" onclick="consultarMovimentacao()">
+              Filtrar / Recarregar
+            </button>
           </div>
-          
-          <!-- BOTÕES DE STATUS MENORES E NO TOPO -->
-          <div class="col-md-2 d-flex gap-1 justify-content-end">
-            <button class="btn btn-warning btn-sm fw-bold text-dark px-2" onclick="atualizarStatusLote('Sim')" title="Marcar como Processado">Processado</button>
-            <button class="btn btn-outline-secondary btn-sm fw-bold px-2" onclick="atualizarStatusLote('Não')" title="Marcar como Pendente">Pendente</button>
+          <div class="col-12 col-md-2 d-flex gap-1 justify-content-end">
+            <button type="button" class="btn btn-warning btn-sm fw-bold text-dark px-2 flex-fill" onclick="atualizarStatusLote('Sim')">
+              Processado
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-bold px-2 flex-fill" onclick="atualizarStatusLote('Não')">
+              Pendente
+            </button>
           </div>
         </div>
+
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span id="infoItensSelecionados" class="text-muted small">0 itens selecionados</span>
         </div>
 
-        <!-- TABELA DE CONSULTA CORRIGIDA -->
         <div class="table-responsive">
           <table class="table table-bordered table-striped align-middle">
             <thead class="table-dark">
@@ -223,626 +379,165 @@
                 <th>Data</th>
                 <th>Código</th>
                 <th>Saldo Estoque</th>
-                <th>Quantidade Contada</th>
+                <th>Qtd. Contada</th>
                 <th>Diferença</th>
-                <th>Tipo</th>
-                <th>Inventario Feito</th>
+                <th>Categoria</th>
+                <th>Inventário Feito</th>
                 <th>Ação</th>
               </tr>
             </thead>
             <tbody id="corpoTabelaConsulta">
-              <tr><td colspan="9" class="text-center text-muted">Nenhum registo carregado.</td></tr>
+              <tr>
+                <td colspan="9" class="text-center text-muted">Nenhum registro carregado.</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-
-
-
-<!-- PAINEL SEMI_ACABADO: PRODUTOS POR CONTAR -->
-    <section id="sec-semi-acabado" class="page-section">
-      <div class="card p-4 mb-4">
-        <h4 class="text-primary mb-3">Produtos Semi-Acabados por Contar</h4>
-        <p class="text-muted" style="font-size: 14px;">Gerenciamento de saldos, colagem de códigos e controle de pendências mensais.</p>
-    
-        <!-- BLOCÃO PARA COLAR SALDO DE ESTOQUE -->
-        <div class="card bg-light p-3 mb-4 border">
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque (Código e Quantidade):</label>
-              <small class="text-muted d-block mb-2">Cole as colunas do Excel/Sheets diretamente aqui (ex: UP075-1586 4)</small>
-              <textarea id="txtSaldoEstoque" class="form-control" rows="3" placeholder="UP075-1586	4&#10;UP075-1786	1"></textarea>
-            </div>
-            <div class="col-md-4 d-flex flex-column justify-content-between">
-              <div>
-                <small class="text-muted d-block fw-semibold">Última Atualização:</small>
-                <span id="txtUltimaAtualizacaoSaldo" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
-              </div>
-              <button id="btnSalvarSaldo" class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoque()">
-                <i class="bi bi-save"></i> Salvar Saldo de Estoque
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- NOVO CAMPO PARA COLAR CÓDIGOS A SEREM CONTADOS -->
-        <div class="card bg-white p-3 mb-4 border shadow-sm">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-9">
-              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
-              <textarea id="txtCodigosContar" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
-            </div>
-            <div class="col-md-3">
-              <button class="btn btn-primary fw-bold w-100" onclick="salvarCodigosParaContar()">
-                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
-              </button>
-            </div>
-          </div>
-        </div>
-
-<!-- FILTROS DE MÊS E ANO -->
-        <div class="row g-2 align-items-end mb-3">
-            <div class="col-md-3">
-                <label for="mes-semi" class="form-label fw-semibold">Mês:</label>
-                <select id="mes-semi" class="form-select" onchange="carregarSemiAcabadosFaltaContar()">
-                    <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
-                    <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
-                    <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
-                    <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label for="ano-semi" class="form-label fw-semibold">Ano:</label>
-                <input type="number" id="ano-semi" class="form-control" value="2026" onchange="carregarSemiAcabadosFaltaContar()">
-            </div>
-            <div class="col-md-3">
-                <button class="btn btn-secondary fw-bold w-100" onclick="carregarSemiAcabadosFaltaContar()">Filtrar Pendentes</button>
-            </div>
-        </div>
-
-<!-- INDICADORES DE DESEMPENHO (SEMIACABADO) -->
-        <div class="row g-3 mb-4">
-          <!-- CARD 1: ACURÁCIA POR SKU -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-primary text-white fw-bold py-2">
-                <i class="bi bi-bullseye"></i> Acurácia por SKU
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Produtos Contados (SKUs):</span>
-                  <strong id="ind-semi-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Corretos (Diferença = 0):</span>
-                  <strong id="ind-semi-corretos" class="text-success">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
-                  <span id="ind-semi-pct" class="badge bg-primary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 2: ÍNDICE DE DIVERGÊNCIA LÍQUIDA -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-dark text-white fw-bold py-2">
-                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Volume Contado:</span>
-                  <strong id="ind-semi-div-volume" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Soma das Diferenças:</span>
-                  <strong id="ind-semi-div-soma" class="text-dark">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
-                  <span id="ind-semi-div-pct" class="badge bg-secondary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-<!-- CARD 3: EFICIÊNCIA DE CONTAGEM -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-success text-white fw-bold py-2">
-                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <span class="text-muted small">Quantidade Contada:</span>
-                  <strong id="ind-semi-efi-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label for="ind-semi-efi-faltam" class="text-muted small m-0">Falta Contar:</label>
-                  <input type="number" id="ind-semi-efi-faltam" class="form-control form-control-sm text-end fw-bold" value="0" min="0" style="width: 95px;" oninput="recalcularEficienciaSemiManual()">
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Eficiência:</span>
-                  <span id="ind-semi-efi-pct" class="badge bg-success fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-          <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="enviarParaPlanilhaEficiencia('semi')">
-            <i class="bi bi-send-check"></i> Enviar Percentuais (Semiacabado)
-          </button>
-          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('semi')">
-            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
-          </button>
-        </div>
-
-        
-        <!-- TABELA 1: ITENS SALVOS DO SALDO DE ESTOQUE (COM BOTÃO DE RETRAIR) -->
-        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
-            <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldos" aria-expanded="true" aria-controls="collapseSaldos">
-                <i class="bi bi-chevron-down"></i> Retrair / Expandir
-            </button>
-        </div>
-        <div class="collapse show" id="collapseSaldos">
-            <div class="table-responsive mb-4">
-                <table id="tabela-saldos-salvos" class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Mês/Ano</th>
-                            <th>Código</th>
-                            <th>Quantidade</th>
-                            <th style="width: 140px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA 2: PRODUTOS QUE FALTAM CONTAR (COM BOTÃO DE RETRAIR) -->
-        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-            <div>
-                <h5 class="text-dark m-0 d-inline-block me-2">Produtos que Faltam Contar</h5>
-                <div id="contador-pendentes-semi" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
-                    Total por contar: 0
-                </div>
-            </div>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltam" aria-expanded="true" aria-controls="collapseFaltam">
-                <i class="bi bi-chevron-down"></i> Retrair / Expandir
-            </button>
-        </div>
-        <div class="collapse show" id="collapseFaltam">
-            <div class="table-responsive">
-                <table id="tabela-semi-acabado" class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Data</th>
-                            <th>Código</th>
-                            <th style="width: 140px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-      </div>
-    </section>
-
-    
-<!-- PAINEL ACESSÓRIOS: PRODUTOS POR CONTAR -->
-    <section id="sec-acessorios" class="page-section">
-      <div class="card p-4 mb-4">
-        <h4 class="text-primary mb-3">Acessórios Primários por Contar</h4>
-        <p class="text-muted" style="font-size: 14px;">Gerenciamento de saldos, colagem de códigos e controle de pendências de acessórios.</p>
-    
-        <!-- BLOCÃO PARA COLAR SALDO DE ESTOQUE -->
-        <div class="card bg-light p-3 mb-4 border">
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque de Acessórios:</label>
-              <small class="text-muted d-block mb-2">Cole as colunas diretamente aqui (ex: AC01 10)</small>
-              <textarea id="txtSaldoEstoqueAcessorios" class="form-control" rows="3" placeholder="AC01	10&#10;AC02	5"></textarea>
-            </div>
-            <div class="col-md-4 d-flex flex-column justify-content-between">
-              <div>
-                <small class="text-muted d-block fw-semibold">Última Atualização:</small>
-                <span id="txtUltimaAtualizacaoAcessorios" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
-              </div>
-              <button class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoqueAcessorios()">
-                <i class="bi bi-save"></i> Salvar Saldo de Acessórios
-              </button>
-            </div>
-          </div>
-        </div>
-    
-        <!-- CAMPO PARA COLAR CÓDIGOS A SEREM CONTADOS -->
-        <div class="card bg-white p-3 mb-4 border shadow-sm">
-          <div class="row g-3 align-items-end">
-            <div class="col-md-9">
-              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
-              <textarea id="txtCodigosContarAcessorios" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
-            </div>
-            <div class="col-md-3">
-              <button class="btn btn-primary fw-bold w-100" onclick="salvarCodigosAcessorios()">
-                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
-              </button>
-            </div>
-          </div>
-        </div>
-    
-<!-- FILTROS DE MÊS E ANO -->
-        <div class="row g-2 align-items-end mb-3">
-            <div class="col-md-3">
-                <label for="mes-acessorios" class="form-label fw-semibold">Mês:</label>
-                <select id="mes-acessorios" class="form-select" onchange="carregarAcessoriosFaltaContar()">
-                    <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
-                    <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
-                    <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
-                    <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label for="ano-acessorios" class="form-label fw-semibold">Ano:</label>
-                <input type="number" id="ano-acessorios" class="form-control" value="2026" onchange="carregarAcessoriosFaltaContar()">
-            </div>
-            <div class="col-md-3">
-                <button class="btn btn-secondary fw-bold w-100" onclick="carregarAcessoriosFaltaContar()">Filtrar Pendentes</button>
-            </div>
-        </div>
-
-
-<!-- INDICADORES DE DESEMPENHO (ACESSÓRIOS PRIMÁRIOS) -->
-        <div class="row g-3 mb-4">
-          <!-- CARD 1: ACURÁCIA POR SKU -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-primary text-white fw-bold py-2">
-                <i class="bi bi-bullseye"></i> Acurácia por SKU
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Produtos Contados (SKUs):</span>
-                  <strong id="ind-acess-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Corretos (Diferença = 0):</span>
-                  <strong id="ind-acess-corretos" class="text-success">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
-                  <span id="ind-acess-pct" class="badge bg-primary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 2: ÍNDICE DE DIVERGÊNCIA LÍQUIDA -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-dark text-white fw-bold py-2">
-                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Volume Contado:</span>
-                  <strong id="ind-div-volume" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Soma das Diferenças:</span>
-                  <strong id="ind-div-soma" class="text-dark">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
-                  <span id="ind-div-pct" class="badge bg-secondary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 3: EFICIÊNCIA DE CONTAGEM -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-success text-white fw-bold py-2">
-                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Quantidade Contada:</span>
-                  <strong id="ind-efi-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Falta Contar:</span>
-                  <strong id="ind-efi-faltam" class="text-warning text-dark">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Eficiência:</span>
-                  <span id="ind-efi-pct" class="badge bg-success fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-          <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="enviarParaPlanilhaEficiencia('acessorios')">
-            <i class="bi bi-send-check"></i> Enviar Percentuais (Acessório Primário)
-          </button>
-          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('acessorios')">
-            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
-          </button>
-        </div>
-
-        
-        <!-- TABELA 1: SALDOS SALVOS (COM RETRAIR/EXPANDIR) -->
-        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
-            <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldosAcessorios" aria-expanded="true" aria-controls="collapseSaldosAcessorios">
-                <i class="bi bi-chevron-down"></i> Retrair / Expandir
-            </button>
-        </div>
-        <div class="collapse show" id="collapseSaldosAcessorios">
-            <div class="table-responsive mb-4">
-                <table id="tabela-saldos-acessorios" class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Mês/Ano</th>
-                            <th>Código</th>
-                            <th>Quantidade</th>
-                            <th style="width: 140px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    
-        <!-- TABELA 2: FALTAM CONTAR (COM RETRAIR/EXPANDIR) -->
-        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-            <div>
-                <h5 class="text-dark m-0 d-inline-block me-2">Acessórios que Faltam Contar</h5>
-                <div id="contador-pendentes-acessorios" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
-                    Total por contar: 0
-                </div>
-            </div>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltamAcessorios" aria-expanded="true" aria-controls="collapseFaltamAcessorios">
-                <i class="bi bi-chevron-down"></i> Retrair / Expandir
-            </button>
-        </div>
-        <div class="collapse show" id="collapseFaltamAcessorios">
-            <div class="table-responsive">
-                <table id="tabela-acessorios-faltam" class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Data</th>
-                            <th>Código</th>
-                            <th style="width: 140px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-      </div>
-    </section>
-
-
-
-
-        <!-- PAINEL DINÂMICO PARA OS DEMAIS TIPOS -->
-    <section id="sec-tipo-dinamico" class="page-section">
-      <div class="card p-4 mb-4">
-        <h4 id="titulo-tipo-dinamico" class="text-primary mb-3">Tipo por Contar</h4>
-        <p id="subtitulo-tipo-dinamico" class="text-muted" style="font-size: 14px;">
-          Gerenciamento de saldos, colagem de códigos e controle de pendências.
+    <!-- PAINEL DINÂMICO ÚNICO PARA AS 4 CATEGORIAS -->
+    <section id="sec-tipo-dinamico" class="page-section" data-categoria-ativa="Acessório Primário">
+      <div class="card p-3 p-md-4 mb-4">
+        <h4 id="titulo-tipo-dinamico" class="text-primary mb-2">Acessório Primário</h4>
+        <p id="subtitulo-tipo-dinamico" class="text-muted mb-4" style="font-size: 14px;">
+          Controle de saldos, códigos para contagem e itens pendentes.
         </p>
-    
-        <!-- BLOCÃO PARA COLAR SALDO DE ESTOQUE -->
-        <div class="card bg-light p-3 mb-4 border">
-          <div class="row g-3">
+
+        <!-- COLAR SALDO DE ESTOQUE -->
+        <div class="card bg-light p-3 mb-3 border">
+          <div class="row g-3 align-items-end">
             <div class="col-md-8">
-              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque:</label>
-              <small class="text-muted d-block mb-2">Cole as colunas diretamente aqui (ex: COD01 10)</small>
-              <textarea id="txtSaldoEstoqueTipo" class="form-control" rows="3" placeholder="COD01	10&#10;COD02	5"></textarea>
+              <label for="txtSaldoEstoqueTipo" class="form-label fw-bold text-dark mb-1">
+                Colar Saldo de Estoque:
+              </label>
+              <small class="text-muted d-block mb-2">Cole código e quantidade (ex: COD01 10)</small>
+              <textarea id="txtSaldoEstoqueTipo" class="form-control" rows="3" placeholder="COD01&#9;10&#10;COD02&#9;5"></textarea>
             </div>
-            <div class="col-md-4 d-flex flex-column justify-content-between">
-              <div>
+            <div class="col-md-4">
+              <div class="mb-2">
                 <small class="text-muted d-block fw-semibold">Última Atualização:</small>
-                <span id="txtUltimaAtualizacaoTipo" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
+                <span id="txtUltimaAtualizacaoTipo" class="fw-bold text-primary small">Nenhuma atualização salva</span>
               </div>
-              <button type="button" class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoqueTipoDinamico()">
+              <button type="button" class="btn btn-success fw-bold w-100 py-2" onclick="salvarSaldoEstoqueTipoDinamico()">
                 <i class="bi bi-save"></i> Salvar Saldo
               </button>
             </div>
           </div>
         </div>
-    
-        <!-- CAMPO PARA COLAR CÓDIGOS A SEREM CONTADOS -->
-        <div class="card bg-white p-3 mb-4 border shadow-sm">
+
+        <!-- COLAR CÓDIGOS PARA CONTAGEM -->
+        <div class="card bg-white p-3 mb-4 border">
           <div class="row g-3 align-items-end">
             <div class="col-md-9">
-              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
+              <label for="txtCodigosContarTipo" class="form-label fw-bold text-dark mb-1">
+                Colar Códigos para Contagem:
+              </label>
               <textarea id="txtCodigosContarTipo" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
             </div>
             <div class="col-md-3">
-              <button type="button" class="btn btn-primary fw-bold w-100" onclick="salvarCodigosTipoDinamico()">
-                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
+              <button type="button" class="btn btn-primary fw-bold w-100 py-2" onclick="salvarCodigosTipoDinamico()">
+                <i class="bi bi-plus-circle"></i> Salvar no Mês
               </button>
             </div>
           </div>
         </div>
-    
+
         <!-- FILTROS DE MÊS E ANO -->
-        <div class="row g-2 align-items-end mb-3">
-          <div class="col-md-3">
-            <label for="mes-tipo" class="form-label fw-semibold">Mês:</label>
+        <div class="row g-2 align-items-end mb-4">
+          <div class="col-6 col-md-3">
+            <label for="mes-tipo" class="form-label fw-semibold mb-1">Mês:</label>
             <select id="mes-tipo" class="form-select" onchange="carregarDadosTipoDinamico()">
-              <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
-              <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
-              <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
-              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+              <option value="1">01 - Janeiro</option>
+              <option value="2">02 - Fevereiro</option>
+              <option value="3">03 - Março</option>
+              <option value="4">04 - Abril</option>
+              <option value="5">05 - Maio</option>
+              <option value="6">06 - Junho</option>
+              <option value="7">07 - Julho</option>
+              <option value="8">08 - Agosto</option>
+              <option value="9">09 - Setembro</option>
+              <option value="10">10 - Outubro</option>
+              <option value="11">11 - Novembro</option>
+              <option value="12" selected>12 - Dezembro</option>
             </select>
           </div>
-          <div class="col-md-2">
-            <label for="ano-tipo" class="form-label fw-semibold">Ano:</label>
+          <div class="col-6 col-md-2">
+            <label for="ano-tipo" class="form-label fw-semibold mb-1">Ano:</label>
             <input type="number" id="ano-tipo" class="form-control" value="2026" onchange="carregarDadosTipoDinamico()">
           </div>
-          <div class="col-md-3">
-            <button type="button" class="btn btn-secondary fw-bold w-100" onclick="carregarDadosTipoDinamico()">Filtrar Pendentes</button>
+          <div class="col-12 col-md-3">
+            <button type="button" class="btn btn-secondary fw-bold w-100 py-2" onclick="carregarDadosTipoDinamico()">
+              Filtrar Pendentes
+            </button>
           </div>
         </div>
-    
-        <!-- INDICADORES DE DESEMPENHO -->
-        <div class="row g-3 mb-4">
-          <!-- CARD 1: ACURÁCIA POR SKU -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-primary text-white fw-bold py-2">
-                <i class="bi bi-bullseye"></i> Acurácia por SKU
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Produtos Contados (SKUs):</span>
-                  <strong id="ind-tipo-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Corretos (Diferença = 0):</span>
-                  <strong id="ind-tipo-corretos" class="text-success">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
-                  <span id="ind-tipo-pct" class="badge bg-primary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-    
-          <!-- CARD 2: ÍNDICE DE DIVERGÊNCIA LÍQUIDA -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-dark text-white fw-bold py-2">
-                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Volume Contado:</span>
-                  <strong id="ind-tipo-div-volume" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Soma das Diferenças:</span>
-                  <strong id="ind-tipo-div-soma" class="text-dark">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
-                  <span id="ind-tipo-div-pct" class="badge bg-secondary fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-    
-          <!-- CARD 3: EFICIÊNCIA DE CONTAGEM -->
-          <div class="col-md-4">
-            <div class="card border h-100 shadow-sm">
-              <div class="card-header bg-success text-white fw-bold py-2">
-                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
-              </div>
-              <div class="card-body py-3">
-                <div class="d-flex justify-content-between mb-1">
-                  <span class="text-muted small">Quantidade Contada:</span>
-                  <strong id="ind-tipo-efi-contados" class="text-dark">0</strong>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                  <span class="text-muted small">Falta Contar:</span>
-                  <strong id="ind-tipo-efi-faltam" class="text-warning text-dark">0</strong>
-                </div>
-                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
-                  <span class="fw-semibold text-dark">Eficiência:</span>
-                  <span id="ind-tipo-efi-pct" class="badge bg-success fs-6">0,00%</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-    
-        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-          <button type="button" id="btn-enviar-tipo-dinamico" class="btn btn-primary btn-sm fw-bold" onclick="enviarEficienciaTipoDinamico()">
-            <i class="bi bi-send-check"></i> Enviar Percentuais
-          </button>
-          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('tipo')">
-            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
-          </button>
-        </div>
-    
+
         <!-- TABELA 1: SALDOS SALVOS -->
-        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
-          <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
+        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+          <h5 class="text-dark m-0">Saldos Salvos</h5>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldosTipo" aria-expanded="true" aria-controls="collapseSaldosTipo">
-            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+            Recolher / Expandir
           </button>
         </div>
         <div class="collapse show" id="collapseSaldosTipo">
           <div class="table-responsive mb-4">
-            <table id="tabela-saldos-tipo" class="table table-bordered table-striped align-middle">
+            <table id="tabela-saldos-tipo" class="table table-bordered table-striped align-middle mb-0">
               <thead class="table-dark">
                 <tr>
                   <th>Mês/Ano</th>
                   <th>Código</th>
                   <th>Quantidade</th>
-                  <th style="width: 140px;">Ações</th>
+                  <th style="width: 130px;">Ações</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </div>
-    
-        <!-- TABELA 2: FALTAM CONTAR -->
-        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-          <div>
-            <h5 id="titulo-tabela-faltam-tipo" class="text-dark m-0 d-inline-block me-2">Produtos que Faltam Contar</h5>
-            <div id="contador-pendentes-tipo" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
+
+        <!-- TABELA 2: ITENS QUE FALTAM CONTAR -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h5 id="titulo-tabela-faltam-tipo" class="text-dark m-0">Itens que Faltam Contar</h5>
+            <span id="contador-pendentes-tipo" class="badge bg-warning text-dark px-2 py-1">
               Total por contar: 0
-            </div>
+            </span>
           </div>
           <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltamTipo" aria-expanded="true" aria-controls="collapseFaltamTipo">
-            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+            Recolher / Expandir
           </button>
         </div>
         <div class="collapse show" id="collapseFaltamTipo">
           <div class="table-responsive">
-            <table id="tabela-tipo-faltam" class="table table-bordered table-striped align-middle">
+            <table id="tabela-tipo-faltam" class="table table-bordered table-striped align-middle mb-0">
               <thead class="table-dark">
                 <tr>
                   <th>Data</th>
                   <th>Código</th>
-                  <th style="width: 140px;">Ações</th>
+                  <th style="width: 130px;">Ações</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
+                <tr>
+                  <td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td>
+                </tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
         
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
