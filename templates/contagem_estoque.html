@@ -45,13 +45,55 @@
       background-color: #0d6efd;
       color: #ffffff;
     }
+    #tela-login {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(33, 37, 41, 0.92);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #tela-login.oculto {
+      display: none;
+    }
   </style>
 </head>
 <body>
 
-  <header class="top-navbar">
-    <button class="btn-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
-    <h5 class="m-0 fw-bold">Sistema de Contagem de Estoque</h5>
+  <div id="tela-login">
+    <div class="card p-4" style="width: 100%; max-width: 400px;">
+      <h4 class="text-primary fw-bold mb-1">Acesso ao Sistema</h4>
+      <p class="text-muted small mb-3">Entre com seu usuário e senha para continuar.</p>
+
+      <div id="erroLogin" class="alert alert-danger py-2 small d-none"></div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Usuário:</label>
+        <input type="text" id="inputLoginUsuario" class="form-control" placeholder="Digite seu usuário" autocomplete="username">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Senha:</label>
+        <input type="password" id="inputLoginSenha" class="form-control" placeholder="Digite sua senha" autocomplete="current-password" onkeydown="if(event.key==='Enter') realizarLogin()">
+      </div>
+      <button type="button" id="btnEntrarLogin" class="btn btn-primary w-100 fw-bold" onclick="realizarLogin()">
+        <i class="bi bi-box-arrow-in-right"></i> Entrar
+      </button>
+    </div>
+  </div>
+
+  <header class="top-navbar justify-content-between">
+    <div class="d-flex align-items: center">
+      <button class="btn-toggle" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+      <h5 class="m-0 fw-bold">Sistema de Contagem de Estoque</h5>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span id="badgeUsuarioLogado" class="badge bg-secondary d-none"></span>
+      <button type="button" id="btnLogout" class="btn btn-outline-light btn-sm d-none" onclick="realizarLogout()">
+        <i class="bi bi-box-arrow-right"></i> Sair
+      </button>
+    </div>
   </header>
 
   <nav class="sidebar" id="sidebar">
@@ -1186,22 +1228,7 @@
       }
     }
 
-    function filtrarTabelaConsulta() {
-      const termoCodigo = document.getElementById('filtroCodigoConsulta').value.trim().toUpperCase();
-      const termoTipo = document.getElementById('filtroTipoConsulta').value;
 
-      let filtrados = todosOsDadosConsulta;
-
-      if (termoTipo) {
-        filtrados = filtrados.filter(item => item.Tipo === termoTipo);
-      }
-
-      if (termoCodigo) {
-        filtrados = filtrados.filter(item => String(item.Código).toUpperCase().includes(termoCodigo));
-      }
-
-      renderizarTabelaConsulta(filtrados);
-    }
 
     // SALDOS E DIFERENÇA NA TELA DE LANÇAMENTO
     async function salvarSaldoEstoque() {
@@ -2274,7 +2301,115 @@ function obterItensFiltradosConsulta() {
     });
 
 
+const _fetchOriginal = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const resposta = await _fetchOriginal(...args);
+      const urlSolicitada = typeof args[0] === 'string' ? args[0] : (args[0]?.url || '');
+      if (resposta.status === 401 && !urlSolicitada.includes('/login')) {
+        exibirTelaLogin('Sessão expirada. Faça login novamente.');
+      }
+      return resposta;
+    };
 
+    function exibirTelaLogin(mensagemErro = '') {
+      const tela = document.getElementById('tela-login');
+      const boxErro = document.getElementById('erroLogin');
+      if (boxErro) {
+        if (mensagemErro) {
+          boxErro.textContent = mensagemErro;
+          boxErro.classList.remove('d-none');
+        } else {
+          boxErro.textContent = '';
+          boxErro.classList.add('d-none');
+        }
+      }
+      if (tela) tela.classList.remove('oculto');
+    }
+
+    function ocultarTelaLogin() {
+      const tela = document.getElementById('tela-login');
+      const boxErro = document.getElementById('erroLogin');
+      if (boxErro) boxErro.classList.add('d-none');
+      if (tela) tela.classList.add('oculto');
+    }
+
+    function atualizarInterfaceUsuario(usuario, nome) {
+      const badge = document.getElementById('badgeUsuarioLogado');
+      const btnSair = document.getElementById('btnLogout');
+      if (usuario) {
+        if (badge) {
+          badge.textContent = nome ? `${nome} (${usuario})` : usuario;
+          badge.classList.remove('d-none');
+        }
+        if (btnSair) btnSair.classList.remove('d-none');
+      } else {
+        if (badge) {
+          badge.textContent = '';
+          badge.classList.add('d-none');
+        }
+        if (btnSair) btnSair.classList.add('d-none');
+      }
+    }
+
+    async function realizarLogin() {
+      const usuario = document.getElementById('inputLoginUsuario')?.value.trim() || '';
+      const senha = document.getElementById('inputLoginSenha')?.value.trim() || '';
+      const btn = document.getElementById('btnEntrarLogin');
+
+      if (!usuario || !senha) {
+        exibirTelaLogin('Informe o usuário e a senha.');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      try {
+        const res = await _fetchOriginal('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, senha })
+        });
+        const dados = await res.json();
+        if (dados.sucesso) {
+          document.getElementById('inputLoginSenha').value = '';
+          atualizarInterfaceUsuario(dados.usuario, dados.nome);
+          ocultarTelaLogin();
+        } else {
+          exibirTelaLogin(dados.mensagem || 'Usuário ou senha inválidos.');
+        }
+      } catch (e) {
+        console.error(e);
+        exibirTelaLogin('Erro de conexão ao tentar entrar.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function realizarLogout() {
+      try {
+        await _fetchOriginal('/logout', { method: 'POST' });
+      } catch (_) {}
+      atualizarInterfaceUsuario(null, null);
+      exibirTelaLogin();
+    }
+
+    async function verificarSessaoInicial() {
+      try {
+        const res = await _fetchOriginal('/status_sessao');
+        const dados = await res.json();
+        if (dados.logado) {
+          atualizarInterfaceUsuario(dados.usuario, dados.nome);
+          ocultarTelaLogin();
+        } else {
+          atualizarInterfaceUsuario(null, null);
+          exibirTelaLogin();
+        }
+      } catch (e) {
+        console.error(e);
+        exibirTelaLogin();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', verificarSessaoInicial);
     
   </script>
 </body>
