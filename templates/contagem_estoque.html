@@ -2373,6 +2373,7 @@ const _fetchOriginal = window.fetch.bind(window);
           document.getElementById('inputLoginSenha').value = '';
           atualizarInterfaceUsuario(dados.usuario, dados.nome);
           ocultarTelaLogin();
+          irParaNovaContagem();
         } else {
           exibirTelaLogin(dados.mensagem || 'Usuário ou senha inválidos.');
         }
@@ -2389,6 +2390,7 @@ const _fetchOriginal = window.fetch.bind(window);
         await _fetchOriginal('/logout', { method: 'POST' });
       } catch (_) {}
       atualizarInterfaceUsuario(null, null);
+      irParaNovaContagem();
       exibirTelaLogin();
     }
 
@@ -2410,6 +2412,12 @@ const _fetchOriginal = window.fetch.bind(window);
     }
 
     document.addEventListener('DOMContentLoaded', verificarSessaoInicial);
+
+
+    function irParaNovaContagem() {
+      const linkNovaContagem = document.querySelector('.sidebar a[onclick*="mostrarSecao(\'lancar\'"]');
+      mostrarSecao('lancar', linkNovaContagem || null);
+    }
     
   </script>
 </body>
