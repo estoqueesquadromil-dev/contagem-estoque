@@ -1022,7 +1022,7 @@
       }
     }
 
-    // CONSULTA E EDIÇÃO DE LOTES
+// CONSULTA E EDIÇÃO DE LOTES
     async function consultarMovimentacao() {
       const mes = document.getElementById('selectMesConsulta').value;
       const ano = document.getElementById('selectAnoConsulta').value;
@@ -1039,7 +1039,7 @@
         }
 
         todosOsDadosConsulta = dados.itens;
-        renderizarTabelaConsulta(todosOsDadosConsulta);
+        filtrarTabelaConsulta();
         buscarSaldoAtual(dataConsulta);
       } catch (e) {
         console.error(e);
@@ -2044,56 +2044,98 @@ let dadosConsultaAtual = [];
 let itensFiltradosConsulta = [];
 
 function obterItensFiltradosConsulta() {
-  const filtroDif = document.getElementById("filtroDiferencaConsulta")?.value || "com_diferenca";
-  // Se você tiver outros filtros na consulta (ex: código, tipo, status), aplique-os aqui também:
-  const termoCodigo = (document.getElementById("filtroCodigoConsulta")?.value || "").trim().toUpperCase();
-  const tipoSelecionado = (document.getElementById("filtroTipoConsulta")?.value || "").trim();
+      const termoCodigo = (document.getElementById('filtroCodigoConsulta')?.value || '').trim().toUpperCase();
+      const termoTipo = (document.getElementById('filtroTipoConsulta')?.value || '').trim();
+      const filtroDif = document.getElementById('filtroDiferencaConsulta')?.value || 'com_diferenca';
 
-  return (dadosConsultaAtual || []).filter((item) => {
-    const dif = Number(item.Diferenca ?? (Number(item.Quantidade || 0) - Number(item.SaldoEstoque || 0)));
-    const cod = String(item["Código"] || item.Codigo || "").toUpperCase();
-    const tipo = String(item.Tipo || "").trim();
+      return (todosOsDadosConsulta || []).filter(item => {
+        const cod = String(item['Código'] ?? item.Codigo ?? '').toUpperCase();
+        const tipo = String(item.Tipo ?? '').trim();
+        const saldo = Number(item.SaldoEstoque ?? 0);
+        const qtd = Number(item.Quantidade ?? 0);
+        const dif = item.Diferenca !== undefined && item.Diferenca !== null && item.Diferenca !== ''
+          ? Number(item.Diferenca)
+          : (qtd - saldo);
 
-    if (termoCodigo && !cod.includes(termoCodigo)) return false;
-    if (tipoSelecionado && tipoSelecionado !== "TODOS" && tipo !== tipoSelecionado) return false;
+        if (termoTipo && tipo !== termoTipo) return false;
+        if (termoCodigo && !cod.includes(termoCodigo)) return false;
 
-    if (filtroDif === "com_diferenca") return dif !== 0;
-    if (filtroDif === "maior_zero") return dif > 0;
-    if (filtroDif === "menor_zero") return dif < 0;
-    return true; // "todos"
-  });
-}
+        if (filtroDif === 'com_diferenca') return dif !== 0;
+        if (filtroDif === 'maior_zero') return dif > 0;
+        if (filtroDif === 'menor_zero') return dif < 0;
+        return true; // 'todos'
+      });
+    }
 
-function aplicarFiltroEAtualizar() {
-  itensFiltradosConsulta = obterItensFiltradosConsulta();
-  renderizarTabelaConsulta(itensFiltradosConsulta); // chame aqui a sua função que desenha as linhas da tabela
-}
+    function filtrarTabelaConsulta() {
+      const filtrados = obterItensFiltradosConsulta();
+      renderizarTabelaConsulta(filtrados);
+    }
 
-function baixarExcelConsulta() {
-  const listaParaExportar = obterItensFiltradosConsulta();
+    function baixarExcelConsulta() {
+      const listaParaExportar = obterItensFiltradosConsulta();
 
-  if (!listaParaExportar.length) {
-    alert("Não há itens no filtro atual para exportar.");
-    return;
-  }
+      if (!listaParaExportar.length) {
+        alert('Não há itens no filtro atual para exportar.');
+        return;
+      }
 
-  const linhas = listaParaExportar.map((item) => {
-    const saldo = Number(item.SaldoEstoque ?? 0);
-    const qtd = Number(item.Quantidade ?? 0);
-    const dif = Number(item.Diferenca ?? (qtd - saldo));
+      const linhas = listaParaExportar.map(item => {
+        const saldo = Number(item.SaldoEstoque ?? 0);
+        const qtd = Number(item.Quantidade ?? 0);
+        const dif = item.Diferenca !== undefined && item.Diferenca !== null && item.Diferenca !== ''
+          ? Number(item.Diferenca)
+          : (qtd - saldo);
 
-    return {
-      "ID": item.ID || "",
-      "Data": item.Data || "",
-      "Código": item["Código"] || item.Codigo || "",
-      "Tipo": item.Tipo || "",
-      "Saldo Estoque": saldo,
-      "Quantidade Contada": qtd,
-      "Diferença": dif,
-      "Inventário Feito": item["Inventario Feito"] || "Não"
-    };
-  });
+        return {
+          'ID': item.ID || '',
+          'Data': item.Data || '',
+          'Código': item['Código'] ?? item.Codigo ?? '',
+          'Tipo': item.Tipo || '',
+          'Saldo Estoque': saldo,
+          'Quantidade Contada': qtd,
+          'Diferença': dif,
+          'Inventário Feito': item['Inventario Feito'] || 'Não'
+        };
+      });
 
+      const mes = document.getElementById('selectMesConsulta')?.value || 'mes';
+      const ano = document.getElementById('selectAnoConsulta')?.value || 'ano';
+      const filtroAtual = document.getElementById('filtroDiferencaConsulta')?.value || 'filtro';
+      const nomeArquivo = `consulta_estoque_${mes}_${ano}_${filtroAtual}`;
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(linhas);
+        XLSX.utils.book_append_sheet(wb, ws, 'Consulta');
+        XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
+        return;
+      }
+
+      const cabecalhos = Object.keys(linhas[0]);
+      const escaparCsv = (val) => {
+        const s = String(val ?? '');
+        return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+
+      const csvLinhas = [
+        cabecalhos.map(escaparCsv).join(';'),
+        ...linhas.map(obj => cabecalhos.map(col => escaparCsv(obj[col])).join(';'))
+      ];
+
+      const blob = new Blob(['\uFEFF' + csvLinhas.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${nomeArquivo}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+
+    
   const mes = document.getElementById("selectMesConsulta")?.value || "mes";
   const ano = document.getElementById("selectAnoConsulta")?.value || "ano";
   const filtroAtual = document.getElementById("filtroDiferencaConsulta")?.value || "filtro";
