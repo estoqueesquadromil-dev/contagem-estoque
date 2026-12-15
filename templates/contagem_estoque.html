@@ -57,15 +57,15 @@
   <nav class="sidebar" id="sidebar">
     <a href="#" class="nav-link-item active" onclick="mostrarSecao('lancar', this)"><i class="bi bi-plus-circle"></i> Nova Contagem</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecao('consultar', this)"><i class="bi bi-journal-text"></i> Consultar Lotes</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Primário', this)"><i class="bi bi-box-seam"></i> Acessório Primário</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessórios Almoxarifado', this)"><i class="bi bi-tools"></i> Acessórios Almoxarifado</a>
-    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Semi Acabado', this)"><i class="bi bi-clock-history"></i> Semi Acabado</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoAcessorios(this)"><i class="bi bi-box-seam"></i> Acessório Primário</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Acessório Almoxarifado', this)"><i class="bi bi-tools"></i> Acessórios Almoxarifado</a>
+    <a href="#" class="nav-link-item" onclick="mostrarSecaoSemiAcabado(this)"><i class="bi bi-clock-history"></i> Semi Acabado</a>
     <a href="#" class="nav-link-item" onclick="mostrarSecaoTipoDinamico('Subproduto', this)"><i class="bi bi-layers"></i> Subproduto</a>
   </nav>
 
   <main class="main-content" id="mainContent">
 
-    <!-- SEÇÃO 1: LANÇAR -->
+<!-- SEÇÃO 1: LANÇAR -->
     <section id="sec-lancar" class="page-section active">
       <div class="card p-4 mb-4">
         <h4 class="text-primary mb-3">Lançar Nova Contagem</h4>
@@ -97,15 +97,15 @@
           <div class="col-md-3">
             <label class="form-label fw-semibold">Tipo do Produto:</label>
             <select id="selectTipo" class="form-select" onchange="consultarSaldoItemAtual()">
-              <option value="Acessório Primário" selected>Acessório Primário</option>
-              <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
-              <option value="Semi Acabado">Semi Acabado</option>
+              <option value="Acessório Primário">Acessório Primário</option>
+              <option value="Acessório Almoxarifado">Acessórios Almoxarifado</option>
+              <option value="Semiacabado" selected>Semi Acabado</option>
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
           <div class="col-md-2">
             <label class="form-label fw-semibold">Quantidade:</label>
-            <input type="number" id="inputQtd" class="form-control" min="0" oninput="calcularDiferencaSaldo()">
+            <input type="number" id="inputQtd" class="form-control" value="0" min="0" oninput="calcularDiferencaSaldo()">
           </div>
           <div class="col-md-3 d-flex align-items-end">
             <button class="btn btn-success w-100 fw-bold" onclick="adicionarItem()"><i class="bi bi-plus-lg"></i> Adicionar</button>
@@ -148,10 +148,10 @@
       </div>
     </section>
 
-    <!-- SEÇÃO 2: CONSULTAR -->
+<!-- SEÇÃO 2: CONSULTAR -->
     <section id="sec-consultar" class="page-section">
       <div class="card p-4 mb-4">
-        <h4 class="text-primary mb-3">Consultar Movimentação &amp; Lotes</h4>
+        <h4 class="text-primary mb-3">Consultar Movimentação & Lotes</h4>
 
         <div class="row mb-3 align-items-end g-2">
           <div class="col-md-2">
@@ -174,8 +174,8 @@
             <select id="filtroTipoConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
               <option value="">Todos os Tipos</option>
               <option value="Acessório Primário">Acessório Primário</option>
-              <option value="Acessórios Almoxarifado">Acessórios Almoxarifado</option>
-              <option value="Semi Acabado">Semi Acabado</option>
+              <option value="Acessório Almoxarifado">Acessórios Almoxarifado</option>
+              <option value="Semiacabado">Semi Acabado</option>
               <option value="Subproduto">Subproduto</option>
             </select>
           </div>
@@ -192,6 +192,7 @@
             <button class="btn btn-outline-secondary btn-sm fw-bold px-2" onclick="atualizarStatusLote('Não')" title="Marcar como Pendente">Pendente</button>
           </div>
         </div>
+
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span id="infoItensSelecionados" class="text-muted small">0 itens selecionados</span>
         </div>
@@ -219,7 +220,385 @@
       </div>
     </section>
 
-    <!-- PAINEL DINÂMICO PARA OS TIPOS -->
+<!-- PAINEL SEMI_ACABADO: PRODUTOS POR CONTAR -->
+    <section id="sec-semi-acabado" class="page-section">
+      <div class="card p-4 mb-4">
+        <h4 class="text-primary mb-3">Produtos Semi-Acabados por Contar</h4>
+        <p class="text-muted" style="font-size: 14px;">Gerenciamento de saldos, colagem de códigos e controle de pendências mensais.</p>
+
+        <div class="card bg-light p-3 mb-4 border">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque (Código e Quantidade):</label>
+              <small class="text-muted d-block mb-2">Cole as colunas do Excel/Sheets diretamente aqui (ex: UP075-1586 4)</small>
+              <textarea id="txtSaldoEstoque" class="form-control" rows="3" placeholder="UP075-1586	4&#10;UP075-1786	1"></textarea>
+            </div>
+            <div class="col-md-4 d-flex flex-column justify-content-between">
+              <div>
+                <small class="text-muted d-block fw-semibold">Última Atualização:</small>
+                <span id="txtUltimaAtualizacaoSaldo" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
+              </div>
+              <button id="btnSalvarSaldo" class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoque()">
+                <i class="bi bi-save"></i> Salvar Saldo de Estoque
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card bg-white p-3 mb-4 border shadow-sm">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-9">
+              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
+              <textarea id="txtCodigosContar" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-primary fw-bold w-100" onclick="salvarCodigosParaContar()">
+                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-3">
+            <label for="mes-semi" class="form-label fw-semibold">Mês:</label>
+            <select id="mes-semi" class="form-select" onchange="carregarSemiAcabadosFaltaContar()">
+              <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
+              <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
+              <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
+              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="ano-semi" class="form-label fw-semibold">Ano:</label>
+            <input type="number" id="ano-semi" class="form-control" value="2026" onchange="carregarSemiAcabadosFaltaContar()">
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-secondary fw-bold w-100" onclick="carregarSemiAcabadosFaltaContar()">Filtrar Pendentes</button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-primary text-white fw-bold py-2">
+                <i class="bi bi-bullseye"></i> Acurácia por SKU
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Produtos Contados (SKUs):</span>
+                  <strong id="ind-semi-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Corretos (Diferença = 0):</span>
+                  <strong id="ind-semi-corretos" class="text-success">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
+                  <span id="ind-semi-pct" class="badge bg-primary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-dark text-white fw-bold py-2">
+                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Volume Contado:</span>
+                  <strong id="ind-semi-div-volume" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Soma das Diferenças:</span>
+                  <strong id="ind-semi-div-soma" class="text-dark">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
+                  <span id="ind-semi-div-pct" class="badge bg-secondary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-success text-white fw-bold py-2">
+                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="text-muted small">Quantidade Contada:</span>
+                  <strong id="ind-semi-efi-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label for="ind-semi-efi-faltam" class="text-muted small m-0">Falta Contar:</label>
+                  <input type="number" id="ind-semi-efi-faltam" class="form-control form-control-sm text-end fw-bold" value="0" min="0" style="width: 95px;" oninput="recalcularEficienciaSemiManual()">
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Eficiência:</span>
+                  <span id="ind-semi-efi-pct" class="badge bg-success fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+          <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="enviarParaPlanilhaEficiencia('semi')">
+            <i class="bi bi-send-check"></i> Enviar Percentuais (Semiacabado)
+          </button>
+          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('semi')">
+            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
+          </button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+          <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldos" aria-expanded="true" aria-controls="collapseSaldos">
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+          </button>
+        </div>
+        <div class="collapse show" id="collapseSaldos">
+          <div class="table-responsive mb-4">
+            <table id="tabela-saldos-salvos" class="table table-bordered table-striped align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Mês/Ano</th>
+                  <th>Código</th>
+                  <th>Quantidade</th>
+                  <th style="width: 140px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+          <div>
+            <h5 class="text-dark m-0 d-inline-block me-2">Produtos que Faltam Contar</h5>
+            <div id="contador-pendentes-semi" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
+              Total por contar: 0
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltam" aria-expanded="true" aria-controls="collapseFaltam">
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+          </button>
+        </div>
+        <div class="collapse show" id="collapseFaltam">
+          <div class="table-responsive">
+            <table id="tabela-semi-acabado" class="table table-bordered table-striped align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Data</th>
+                  <th>Código</th>
+                  <th style="width: 140px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!-- PAINEL ACESSÓRIOS: PRODUTOS POR CONTAR -->
+    <section id="sec-acessorios" class="page-section">
+      <div class="card p-4 mb-4">
+        <h4 class="text-primary mb-3">Acessórios Primários por Contar</h4>
+        <p class="text-muted" style="font-size: 14px;">Gerenciamento de saldos, colagem de códigos e controle de pendências de acessórios.</p>
+
+        <div class="card bg-light p-3 mb-4 border">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque de Acessórios:</label>
+              <small class="text-muted d-block mb-2">Cole as colunas diretamente aqui (ex: AC01 10)</small>
+              <textarea id="txtSaldoEstoqueAcessorios" class="form-control" rows="3" placeholder="AC01	10&#10;AC02	5"></textarea>
+            </div>
+            <div class="col-md-4 d-flex flex-column justify-content-between">
+              <div>
+                <small class="text-muted d-block fw-semibold">Última Atualização:</small>
+                <span id="txtUltimaAtualizacaoAcessorios" class="fw-bold text-primary d-block mb-2">Nenhuma atualização salva</span>
+              </div>
+              <button class="btn btn-success fw-bold w-100" onclick="salvarSaldoEstoqueAcessorios()">
+                <i class="bi bi-save"></i> Salvar Saldo de Acessórios
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card bg-white p-3 mb-4 border shadow-sm">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-9">
+              <label class="form-label fw-bold text-dark">Colar Códigos para Contagem:</label>
+              <textarea id="txtCodigosContarAcessorios" class="form-control" rows="2" placeholder="Cole os códigos aqui..."></textarea>
+            </div>
+            <div class="col-md-3">
+              <button class="btn btn-primary fw-bold w-100" onclick="salvarCodigosAcessorios()">
+                <i class="bi bi-plus-circle"></i> Salvar na Aba do Mês
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end mb-3">
+          <div class="col-md-3">
+            <label for="mes-acessorios" class="form-label fw-semibold">Mês:</label>
+            <select id="mes-acessorios" class="form-select" onchange="carregarAcessoriosFaltaContar()">
+              <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
+              <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
+              <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
+              <option value="10" selected>10 - Outubro</option><option value="11">11 - Novembro</option><option value="12">12 - Dezembro</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label for="ano-acessorios" class="form-label fw-semibold">Ano:</label>
+            <input type="number" id="ano-acessorios" class="form-control" value="2026" onchange="carregarAcessoriosFaltaContar()">
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-secondary fw-bold w-100" onclick="carregarAcessoriosFaltaContar()">Filtrar Pendentes</button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-primary text-white fw-bold py-2">
+                <i class="bi bi-bullseye"></i> Acurácia por SKU
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Produtos Contados (SKUs):</span>
+                  <strong id="ind-acess-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Corretos (Diferença = 0):</span>
+                  <strong id="ind-acess-corretos" class="text-success">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
+                  <span id="ind-acess-pct" class="badge bg-primary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-dark text-white fw-bold py-2">
+                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Volume Contado:</span>
+                  <strong id="ind-div-volume" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Soma das Diferenças:</span>
+                  <strong id="ind-div-soma" class="text-dark">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
+                  <span id="ind-div-pct" class="badge bg-secondary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-success text-white fw-bold py-2">
+                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Quantidade Contada:</span>
+                  <strong id="ind-efi-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Falta Contar:</span>
+                  <strong id="ind-efi-faltam" class="text-warning text-dark">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Eficiência:</span>
+                  <span id="ind-efi-pct" class="badge bg-success fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+          <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="enviarParaPlanilhaEficiencia('acessorios')">
+            <i class="bi bi-send-check"></i> Enviar Percentuais (Acessório Primário)
+          </button>
+          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('acessorios')">
+            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
+          </button>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+          <h5 class="text-dark m-0">Lista de Saldos Salvos</h5>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSaldosAcessorios" aria-expanded="true" aria-controls="collapseSaldosAcessorios">
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+          </button>
+        </div>
+        <div class="collapse show" id="collapseSaldosAcessorios">
+          <div class="table-responsive mb-4">
+            <table id="tabela-saldos-acessorios" class="table table-bordered table-striped align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Mês/Ano</th>
+                  <th>Código</th>
+                  <th>Quantidade</th>
+                  <th style="width: 140px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo carregado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+          <div>
+            <h5 class="text-dark m-0 d-inline-block me-2">Acessórios que Faltam Contar</h5>
+            <div id="contador-pendentes-acessorios" class="contador-badge" style="display: inline-block; background: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
+              Total por contar: 0
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFaltamAcessorios" aria-expanded="true" aria-controls="collapseFaltamAcessorios">
+            <i class="bi bi-chevron-down"></i> Retrair / Expandir
+          </button>
+        </div>
+        <div class="collapse show" id="collapseFaltamAcessorios">
+          <div class="table-responsive">
+            <table id="tabela-acessorios-faltam" class="table table-bordered table-striped align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>Data</th>
+                  <th>Código</th>
+                  <th style="width: 140px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td colspan="3" class="text-center text-muted py-3">Selecione o mês e ano e clique em Filtrar Pendentes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!-- PAINEL DINÂMICO PARA ACESSÓRIOS ALMOXARIFADO E SUBPRODUTO -->
     <section id="sec-tipo-dinamico" class="page-section">
       <div class="card p-4 mb-4">
         <h4 id="titulo-tipo-dinamico" class="text-primary mb-3">Tipo por Contar</h4>
@@ -232,7 +611,7 @@
             <div class="col-md-8">
               <label class="form-label fw-bold text-dark m-0">Colar Saldo de Estoque:</label>
               <small class="text-muted d-block mb-2">Cole as colunas diretamente aqui (ex: COD01 10)</small>
-              <textarea id="txtSaldoEstoqueTipo" class="form-control" rows="3" placeholder="COD01&#9;10&#10;COD02&#9;5"></textarea>
+              <textarea id="txtSaldoEstoqueTipo" class="form-control" rows="3" placeholder="COD01	10&#10;COD02	5"></textarea>
             </div>
             <div class="col-md-4 d-flex flex-column justify-content-between">
               <div>
@@ -277,6 +656,83 @@
           <div class="col-md-3">
             <button type="button" class="btn btn-secondary fw-bold w-100" onclick="carregarDadosTipoDinamico()">Filtrar Pendentes</button>
           </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-primary text-white fw-bold py-2">
+                <i class="bi bi-bullseye"></i> Acurácia por SKU
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Produtos Contados (SKUs):</span>
+                  <strong id="ind-tipo-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Corretos (Diferença = 0):</span>
+                  <strong id="ind-tipo-corretos" class="text-success">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Acurácia por SKU:</span>
+                  <span id="ind-tipo-pct" class="badge bg-primary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-dark text-white fw-bold py-2">
+                <i class="bi bi-bar-chart-line"></i> Índice de Divergência Líquida
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Volume Contado:</span>
+                  <strong id="ind-tipo-div-volume" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Soma das Diferenças:</span>
+                  <strong id="ind-tipo-div-soma" class="text-dark">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Divergência Líquida:</span>
+                  <span id="ind-tipo-div-pct" class="badge bg-secondary fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card border h-100 shadow-sm">
+              <div class="card-header bg-success text-white fw-bold py-2">
+                <i class="bi bi-speedometer2"></i> Eficiência da Contagem
+              </div>
+              <div class="card-body py-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted small">Quantidade Contada:</span>
+                  <strong id="ind-tipo-efi-contados" class="text-dark">0</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted small">Falta Contar:</span>
+                  <strong id="ind-tipo-efi-faltam" class="text-warning text-dark">0</strong>
+                </div>
+                <div class="border-top pt-2 d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold text-dark">Eficiência:</span>
+                  <span id="ind-tipo-efi-pct" class="badge bg-success fs-6">0,00%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+          <button type="button" id="btn-enviar-tipo-dinamico" class="btn btn-primary btn-sm fw-bold" onclick="enviarEficienciaTipoDinamico()">
+            <i class="bi bi-send-check"></i> Enviar Percentuais
+          </button>
+          <button type="button" class="btn btn-outline-success btn-sm fw-bold" onclick="sincronizarTodosTiposEficiencia('tipo')">
+            <i class="bi bi-arrow-repeat"></i> Enviar Todos os Tipos do Mês
+          </button>
         </div>
 
         <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
@@ -336,17 +792,14 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
-        
-
   <script>
-
-
-    
     let produtoSelecionado = null;
     let listaLote = [];
     let tempoDigitacao = null;
+    let saldoItemAtual = 0;
+    let todosOsDadosConsulta = [];
+    let contadosSemiAtual = 0;
+    window.tipoSelecionadoAtual = 'Acessório Almoxarifado';
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('collapsed');
@@ -362,10 +815,10 @@
         document.getElementById('sec-consultar').classList.add('active');
         consultarMovimentacao();
       }
-      elem.classList.add('active');
+      if (elem) elem.classList.add('active');
     }
 
-    // AUTOCOMPLETE DIRETO E SIMPLES
+    // AUTOCOMPLETE
     const inputProd = document.getElementById('inputProduto');
     const caixaSugestoes = document.getElementById('caixaSugestoes');
 
@@ -397,6 +850,7 @@
               inputProd.value = p.codigo;
               produtoSelecionado = p;
               caixaSugestoes.style.display = 'none';
+              consultarSaldoItemAtual();
             };
             caixaSugestoes.appendChild(div);
           });
@@ -414,214 +868,176 @@
       }
     });
 
+    inputProd.addEventListener('blur', function() {
+      setTimeout(() => consultarSaldoItemAtual(), 200);
+    });
 
-    
+    // LANÇAMENTO DE LOTE
+    function adicionarItem() {
+      const codigoTxt = inputProd.value.trim();
+      const tipoSelec = document.getElementById('selectTipo').value;
 
-function adicionarItem() {
-  const codigoTxt = inputProd.value.trim();
-  const tipoSelec = document.getElementById('selectTipo').value;
+      if (!codigoTxt) {
+        alert('Digite ou selecione um código!');
+        return;
+      }
 
-  if (!codigoTxt) {
-    alert('Digite ou selecione um código!');
-    return;
-  }
+      const qtdBruta = parseInt(document.getElementById('inputQtd').value, 10);
+      const qtd = Number.isNaN(qtdBruta) ? 0 : qtdBruta;
+      const saldo = Number(saldoItemAtual) || 0;
+      const diferenca = qtd - saldo;
 
-  const qtdBruta = parseInt(document.getElementById('inputQtd').value, 10);
-  const qtd = Number.isNaN(qtdBruta) ? 0 : qtdBruta;
-  const saldo = Number(saldoItemAtual) || 0;
-  const diferenca = qtd - saldo;
+      listaLote.push({
+        CODIGO: codigoTxt,
+        SALDO: saldo,
+        QUANTIDADE: qtd,
+        DIFERENCA: diferenca,
+        TIPO: tipoSelec
+      });
 
-  listaLote.push({
-    CODIGO: codigoTxt,
-    SALDO: saldo,
-    QUANTIDADE: qtd,
-    DIFERENCA: diferenca,
-    TIPO: tipoSelec
-  });
+      produtoSelecionado = null;
+      inputProd.value = '';
+      document.getElementById('inputQtd').value = 0;
 
-  produtoSelecionado = null;
-  inputProd.value = '';
-  document.getElementById('inputQtd').value = 0;
-
-  zerarPainelSaldo();
-  renderTabela();
-  inputProd.focus();
-}
-
-function renderTabela() {
-  const corpo = document.getElementById('corpoTabela');
-  corpo.innerHTML = '';
-
-  if (listaLote.length === 0) {
-    corpo.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>';
-    return;
-  }
-
-  listaLote.forEach((item, index) => {
-    const tr = document.createElement('tr');
-    
-    let corDifClass = 'text-primary';
-    let difTexto = item.DIFERENCA;
-    if (item.DIFERENCA < 0) {
-      corDifClass = 'text-danger fw-bold';
-    } else if (item.DIFERENCA > 0) {
-      corDifClass = 'text-success fw-bold';
-      difTexto = `+${item.DIFERENCA}`;
+      zerarPainelSaldo();
+      renderTabela();
+      inputProd.focus();
     }
 
-    tr.innerHTML = `
-      <td><strong>${item.CODIGO}</strong></td>
-      <td><span class="badge bg-info text-dark">${item.TIPO}</span></td>
-      <td><span class="badge bg-secondary">${item.SALDO}</span></td>
-      <td><strong>${item.QUANTIDADE}</strong></td>
-      <td><span class="${corDifClass}">${difTexto}</span></td>
-      <td>
-        <div class="d-flex gap-1">
-          <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarItem(${index})">Editar</button>
-          <button class="btn btn-danger btn-sm" onclick="removerItem(${index})">Remover</button>
-        </div>
-      </td>
-    `;
-    corpo.appendChild(tr);
-  });
-}
+    function renderTabela() {
+      const corpo = document.getElementById('corpoTabela');
+      corpo.innerHTML = '';
 
-    
+      if (listaLote.length === 0) {
+        corpo.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>';
+        return;
+      }
 
-// Função para Editar um item da lista antes de salvar
-// Função para Editar um item da lista e recalcular a diferença automaticamente
-function editarItem(index) {
-  const item = listaLote[index];
-  if (!item) return;
+      listaLote.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        let corDifClass = 'text-primary';
+        let difTexto = item.DIFERENCA;
+        if (item.DIFERENCA < 0) {
+          corDifClass = 'text-danger fw-bold';
+        } else if (item.DIFERENCA > 0) {
+          corDifClass = 'text-success fw-bold';
+          difTexto = `+${item.DIFERENCA}`;
+        }
 
-  // Preenche os campos do formulário
-  inputProd.value = item.CODIGO;
-  document.getElementById('inputQtd').value = item.QUANTIDADE;
+        tr.innerHTML = `
+          <td><strong>${item.CODIGO}</strong></td>
+          <td><span class="badge bg-info text-dark">${item.TIPO}</span></td>
+          <td><span class="badge bg-secondary">${item.SALDO}</span></td>
+          <td><strong>${item.QUANTIDADE}</strong></td>
+          <td><span class="${corDifClass}">${difTexto}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarItem(${index})">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="removerItem(${index})">Remover</button>
+            </div>
+          </td>
+        `;
+        corpo.appendChild(tr);
+      });
+    }
 
-  // Atualiza o saldo global com o saldo salvo daquele item
-  saldoItemAtual = parseFloat(item.SALDO) || 0;
-  document.getElementById('txtSaldoItem').innerText = saldoItemAtual;
+    function editarItem(index) {
+      const item = listaLote[index];
+      if (!item) return;
 
-  // Recarrega e recalcula a diferença no painel de cima com a quantidade atual
-  calcularDiferencaSaldo();
+      inputProd.value = item.CODIGO;
+      document.getElementById('inputQtd').value = item.QUANTIDADE;
+      saldoItemAtual = parseFloat(item.SALDO) || 0;
+      document.getElementById('txtSaldoItem').innerText = saldoItemAtual;
+      calcularDiferencaSaldo();
 
-  // Remove o item antigo da lista temporária
-  listaLote.splice(index, 1);
-  renderTabela();
+      listaLote.splice(index, 1);
+      renderTabela();
+      document.getElementById('inputQtd').focus();
+    }
 
-  // Foca no campo de quantidade para edição rápida
-  document.getElementById('inputQtd').focus();
-}
+    function removerItem(index) {
+      listaLote.splice(index, 1);
+      renderTabela();
+    }
 
-// Função para Remover um item da lista
-function removerItem(index) {
-  listaLote.splice(index, 1);
-  renderTabela();
-}
+    async function salvarLote() {
+      const btnSalvar = document.getElementById('btnSalvar');
+      if (btnSalvar && btnSalvar.disabled) return;
 
-
-
-async function salvarLote() {
-    const btnSalvar = document.getElementById('btnSalvar');
-    
-    // Se o botão já estiver desativado, impede novos cliques instantaneamente
-    if (btnSalvar && btnSalvar.disabled) return;
-
-    // Desativa o botão e muda o visual imediatamente
-    if (btnSalvar) {
+      if (btnSalvar) {
         btnSalvar.disabled = true;
         btnSalvar.dataset.textoOriginal = btnSalvar.innerText;
-        btnSalvar.innerText = "Salvando...";
-        btnSalvar.style.opacity = "0.6";
-        btnSalvar.style.cursor = "not-allowed";
-        btnSalvar.style.pointerEvents = "none";
-    }
+        btnSalvar.innerText = 'Salvando...';
+        btnSalvar.style.opacity = '0.6';
+        btnSalvar.style.cursor = 'not-allowed';
+        btnSalvar.style.pointerEvents = 'none';
+      }
 
-    try {
-        // Pega os valores reais dos selects do formulário
+      try {
         const mes = document.getElementById('selectMes').value;
         const ano = document.getElementById('selectAno').value;
         const dataFormatada = `${mes}/${ano}`;
 
-        // Validação correta usando a variável exata do seu projeto: listaLote
-        if (typeof listaLote === 'undefined' || listaLote.length === 0) {
-            alert('Adicione pelo menos um item antes de salvar!');
-            
-            // Libera o botão se a lista estiver vazia
-            if (btnSalvar) {
-                btnSalvar.disabled = false;
-                btnSalvar.innerText = btnSalvar.dataset.textoOriginal || "Salvar Contagem";
-                btnSalvar.style.opacity = "1";
-                btnSalvar.style.cursor = "pointer";
-                btnSalvar.style.pointerEvents = "auto";
-            }
-            return;
+        if (listaLote.length === 0) {
+          alert('Adicione pelo menos um item antes de salvar!');
+          return;
         }
 
         const resposta = await fetch('/salvar_lote', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                itens: listaLote // Envia a lista correta de itens
-            })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            data: dataFormatada,
+            itens: listaLote
+          })
         });
 
         const resultado = await resposta.json();
-
         if (resultado.sucesso) {
-            alert(resultado.mensagem);
-            // Limpa a lista na tela e atualiza a tabela visualmente
-            listaLote = [];
-            renderTabela();
+          alert(resultado.mensagem);
+          listaLote = [];
+          renderTabela();
         } else {
-            alert("Atenção: " + resultado.mensagem);
+          alert('Atenção: ' + resultado.mensagem);
         }
-    } catch (erro) {
-        console.error("Erro ao salvar:", erro);
-        alert("Erro de conexão ao salvar!");
-    } finally {
-        // Restaura o botão ao estado normal após terminar (com sucesso ou erro)
+      } catch (erro) {
+        console.error('Erro ao salvar:', erro);
+        alert('Erro de conexão ao salvar!');
+      } finally {
         if (btnSalvar) {
-            btnSalvar.disabled = false;
-            btnSalvar.innerText = btnSalvar.dataset.textoOriginal || "Salvar Contagem";
-            btnSalvar.style.opacity = "1";
-            btnSalvar.style.cursor = "pointer";
-            btnSalvar.style.pointerEvents = "auto";
+          btnSalvar.disabled = false;
+          btnSalvar.innerText = btnSalvar.dataset.textoOriginal || 'Salvar Contagem';
+          btnSalvar.style.opacity = '1';
+          btnSalvar.style.cursor = 'pointer';
+          btnSalvar.style.pointerEvents = 'auto';
         }
+      }
     }
-}
 
-    
-    
-let todosOsDadosConsulta = [];
+    // CONSULTA E EDIÇÃO DE LOTES
+    async function consultarMovimentacao() {
+      const mes = document.getElementById('selectMesConsulta').value;
+      const ano = document.getElementById('selectAnoConsulta').value;
+      const dataConsulta = `${mes}/${ano}`;
 
-// Função de consulta atualizada para guardar os dados e permitir filtragem rápida
-async function consultarMovimentacao() {
-  const mes = document.getElementById('selectMesConsulta').value;
-  const ano = document.getElementById('selectAnoConsulta').value;
-  const dataConsulta = `${mes}/${ano}`;
-  
-  try {
-    const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataConsulta)}`);
-    const dados = await res.json();
-    
-    if (!dados.sucesso || !dados.itens) {
-      todosOsDadosConsulta = [];
-      renderizarTabelaConsulta([]);
-      return;
+      try {
+        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataConsulta)}`);
+        const dados = await res.json();
+
+        if (!dados.sucesso || !dados.itens) {
+          todosOsDadosConsulta = [];
+          renderizarTabelaConsulta([]);
+          return;
+        }
+
+        todosOsDadosConsulta = dados.itens;
+        renderizarTabelaConsulta(todosOsDadosConsulta);
+        buscarSaldoAtual(dataConsulta);
+      } catch (e) {
+        console.error(e);
+      }
     }
-    
-    todosOsDadosConsulta = dados.itens;
-    renderizarTabelaConsulta(todosOsDadosConsulta);
-    buscarSaldoAtual(dataConsulta);
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-
-    
 
     function toggleCheckTodos(master) {
       document.querySelectorAll('.check-item').forEach(c => c.checked = master.checked);
@@ -661,1561 +1077,1034 @@ async function consultarMovimentacao() {
       if (data.sucesso) consultarMovimentacao();
     }
 
+    function renderizarTabelaConsulta(itens) {
+      const corpo = document.getElementById('corpoTabelaConsulta');
+      corpo.innerHTML = '';
 
-
-
-
-// Função para ler o texto colado e enviar para o backend
-async function salvarSaldoEstoque() {
-    const btn = document.getElementById('btnSalvarSaldo');
-    const txtArea = document.getElementById('txtSaldoEstoque');
-    const textoColado = txtArea.value.trim();
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataConsulta = `${mes}/${ano}`;
-
-    if (!textoColado) {
-        alert('Cole os dados de Código e Saldo na caixa de texto antes de salvar!');
+      if (itens.length === 0) {
+        corpo.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Nenhum registo encontrado.</td></tr>`;
+        atualizarContador();
         return;
+      }
+
+      itens.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.id = `linha-${item.ID}`;
+
+        let corDifClass = 'text-primary';
+        let difTexto = item.Diferenca;
+        if (item.Diferenca < 0) {
+          corDifClass = 'text-danger fw-bold';
+        } else if (item.Diferenca > 0) {
+          corDifClass = 'text-success fw-bold';
+          difTexto = `+${item.Diferenca}`;
+        }
+
+        tr.innerHTML = `
+          <td><input type="checkbox" class="check-item" value="${item.ID}" onchange="atualizarContador()"></td>
+          <td>${item.Data}</td>
+          <td><strong>${item.Código}</strong></td>
+          <td><span class="badge bg-secondary">${item.SaldoEstoque !== undefined ? item.SaldoEstoque : 0}</span></td>
+          <td id="qtd-container-${item.ID}"><strong>${item.Quantidade}</strong></td>
+          <td><span id="dif-${item.ID}" class="${corDifClass}">${difTexto}</span></td>
+          <td>${item.Tipo}</td>
+          <td><span class="badge ${item['Inventario Feito'] === 'Sim' ? 'bg-success' : 'bg-secondary'}">${item['Inventario Feito']}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button id="btn-edit-${item.ID}" class="btn btn-warning btn-sm fw-bold text-dark" onclick="habilitarEdicaoConsulta('${item.Data}', '${item.ID}', ${item.Quantidade})">Editar</button>
+              <button class="btn btn-outline-danger btn-sm" onclick="excluirItem('${item.Data}', '${item.ID}')">Excluir</button>
+            </div>
+          </td>
+        `;
+        corpo.appendChild(tr);
+      });
+      atualizarContador();
     }
 
-    if (btn) btn.disabled = true;
+    function habilitarEdicaoConsulta(dataMov, id, qtdAtual) {
+      const container = document.getElementById(`qtd-container-${id}`);
+      const btnEdit = document.getElementById(`btn-edit-${id}`);
 
-    try {
-        const res = await fetch('/salvar_saldo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataConsulta,
-                texto: textoColado
-            })
+      container.innerHTML = `
+        <div class="input-group input-group-sm" style="width: 110px;">
+          <input type="number" id="input-qtd-${id}" class="form-control" value="${qtdAtual}" min="0">
+          <button class="btn btn-success" onclick="salvarEdicaoConsulta('${dataMov}', '${id}')" title="Salvar"><i class="bi bi-check-lg"></i></button>
+        </div>
+      `;
+      btnEdit.style.display = 'none';
+    }
+
+    async function salvarEdicaoConsulta(dataMov, id) {
+      const novaQtd = parseInt(document.getElementById(`input-qtd-${id}`).value) || 0;
+
+      try {
+        const res = await fetch('/atualizar_quantidade_lote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataMov, id: id, quantidade: novaQtd })
         });
+        const data = await res.json();
 
+        if (data.sucesso) {
+          consultarMovimentacao();
+        } else {
+          alert(data.mensagem);
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro ao atualizar a quantidade.');
+      }
+    }
+
+    function filtrarTabelaConsulta() {
+      const termoCodigo = document.getElementById('filtroCodigoConsulta').value.trim().toUpperCase();
+      const termoTipo = document.getElementById('filtroTipoConsulta').value;
+
+      let filtrados = todosOsDadosConsulta;
+
+      if (termoTipo) {
+        filtrados = filtrados.filter(item => item.Tipo === termoTipo);
+      }
+
+      if (termoCodigo) {
+        filtrados = filtrados.filter(item => String(item.Código).toUpperCase().includes(termoCodigo));
+      }
+
+      renderizarTabelaConsulta(filtrados);
+    }
+
+    // SALDOS E DIFERENÇA NA TELA DE LANÇAMENTO
+    async function salvarSaldoEstoque() {
+      const btn = document.getElementById('btnSalvarSaldo');
+      const txtArea = document.getElementById('txtSaldoEstoque');
+      const textoColado = txtArea.value.trim();
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataConsulta = `${mes}/${ano}`;
+
+      if (!textoColado) {
+        alert('Cole os dados de Código e Saldo na caixa de texto antes de salvar!');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/salvar_saldo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataConsulta, texto: textoColado })
+        });
         const dados = await res.json();
         alert(dados.mensagem);
 
         if (dados.sucesso) {
-            // LIMPA O CAMPO APÓS SALVAR COM SUCESSO CONFORME SOLICITADO
-            txtArea.value = '';
-            buscarSaldoAtual(dataConsulta);
+          txtArea.value = '';
+          buscarSaldoAtual(dataConsulta);
+          carregarSemiAcabadosFaltaContar();
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro de conexão ao salvar o saldo de estoque!');
-    } finally {
+      } finally {
         if (btn) btn.disabled = false;
+      }
     }
-}
 
-
-
-    
-
-// Carrega o saldo atual da aba correspondente ao filtro de Mês e Ano
-async function buscarSaldoAtual(dataConsulta) {
-    try {
+    async function buscarSaldoAtual(dataConsulta) {
+      try {
         const res = await fetch(`/obter_saldo?data=${encodeURIComponent(dataConsulta)}`);
         const dados = await res.json();
 
         if (dados.sucesso) {
-            document.getElementById('txtSaldoEstoque').value = dados.texto || '';
-            document.getElementById('txtUltimaAtualizacaoSaldo').innerText = dados.ultima_atualizacao || 'Nenhuma atualização salva';
+          document.getElementById('txtUltimaAtualizacaoSaldo').innerText = dados.ultima_atualizacao || 'Nenhuma atualização salva';
         } else {
-            document.getElementById('txtSaldoEstoque').value = '';
-            document.getElementById('txtUltimaAtualizacaoSaldo').innerText = 'Nenhuma atualização salva';
+          document.getElementById('txtUltimaAtualizacaoSaldo').innerText = 'Nenhuma atualização salva';
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         document.getElementById('txtUltimaAtualizacaoSaldo').innerText = 'Erro ao carregar saldo';
+      }
     }
-}
 
-// Atualiza a busca de saldo ao trocar/filtrar
-// Atualiza a busca de saldo ao trocar/filtrar
-const funcaoConsultarOriginal = consultarMovimentacao;
-consultarMovimentacao = function() {
-    const mes = document.getElementById('selectMesConsulta').value;
-    const ano = document.getElementById('selectAnoConsulta').value;
-    buscarSaldoAtual(`${mes}/${ano}`);
-    if (typeof funcaoConsultarOriginal === 'function') {
-        funcaoConsultarOriginal();
+    async function consultarSaldoItemAtual() {
+      const codigo = inputProd.value.trim();
+      const mes = document.getElementById('selectMes').value;
+      const ano = document.getElementById('selectAno').value;
+      const tipo = document.getElementById('selectTipo').value;
+      const dataConsulta = `${mes}/${ano}`;
+
+      if (!codigo) {
+        zerarPainelSaldo();
+        return;
+      }
+
+      try {
+        const res = await fetch(`/obter_saldo_item?codigo=${encodeURIComponent(codigo)}&data=${encodeURIComponent(dataConsulta)}&tipo=${encodeURIComponent(tipo)}`);
+        const dados = await res.json();
+
+        if (dados.sucesso) {
+          saldoItemAtual = parseFloat(String(dados.saldo).replace(/\./g, '').replace(',', '.')) || 0;
+          document.getElementById('txtSaldoItem').innerText = saldoItemAtual;
+          calcularDiferencaSaldo();
+        } else {
+          saldoItemAtual = 0;
+          document.getElementById('txtSaldoItem').innerText = '0';
+          calcularDiferencaSaldo();
+        }
+      } catch (e) {
+        console.error(e);
+        zerarPainelSaldo();
+      }
     }
-};
 
+    function calcularDiferencaSaldo() {
+      const qtdDigitada = parseFloat(document.getElementById('inputQtd').value) || 0;
+      const dif = qtdDigitada - saldoItemAtual;
 
+      const elemDif = document.getElementById('txtDiferencaSaldo');
+      elemDif.innerText = dif > 0 ? `+${dif}` : dif;
 
-let saldoItemAtual = 0;
+      if (dif < 0) {
+        elemDif.className = 'fw-bold fs-5 text-danger';
+      } else if (dif > 0) {
+        elemDif.className = 'fw-bold fs-5 text-success';
+      } else {
+        elemDif.className = 'fw-bold fs-5 text-primary';
+      }
+    }
 
-// Busca o saldo do item pesquisado na aba SALDO_MM_YYYY do Sheets
-// Busca o saldo do item pesquisado na planilha correta dependendo do tipo selecionado
-async function consultarSaldoItemAtual() {
-  const codigo = inputProd.value.trim();
-  const mes = document.getElementById('selectMes').value;
-  const ano = document.getElementById('selectAno').value;
-  const tipo = document.getElementById('selectTipo').value; // Pega o tipo selecionado
-  const dataConsulta = `${mes}/${ano}`;
-
-  if (!codigo) {
-    zerarPainelSaldo();
-    return;
-  }
-
-  try {
-    const res = await fetch(`/obter_saldo_item?codigo=${encodeURIComponent(codigo)}&data=${encodeURIComponent(dataConsulta)}&tipo=${encodeURIComponent(tipo)}`);
-    const dados = await res.json();
-
-    if (dados.sucesso) {
-      // AJUSTE APLICADO AQUI: Remove o ponto de milhar e trata vírgula caso exista
-      saldoItemAtual = parseFloat(String(dados.saldo).replace(/\./g, '').replace(',', '.')) || 0;
-      
-      document.getElementById('txtSaldoItem').innerText = saldoItemAtual;
-      calcularDiferencaSaldo();
-    } else {
+    function zerarPainelSaldo() {
       saldoItemAtual = 0;
       document.getElementById('txtSaldoItem').innerText = '0';
-      calcularDiferencaSaldo();
-    }
-  } catch (e) {
-    console.error(e);
-    zerarPainelSaldo();
-  }
-}
-
-    
-
-// Calcula a diferença entre a quantidade digitada e o saldo em estoque
-function calcularDiferencaSaldo() {
-  const qtdDigitada = parseFloat(document.getElementById('inputQtd').value) || 0;
-  const dif = qtdDigitada - saldoItemAtual;
-  
-  const elemDif = document.getElementById('txtDiferencaSaldo');
-  elemDif.innerText = dif > 0 ? `+${dif}` : dif;
-
-  // Destaque de cor (Verde se positivo, Vermelho se negativo)
-  if (dif < 0) {
-    elemDif.className = 'fw-bold fs-5 text-danger';
-  } else if (dif > 0) {
-    elemDif.className = 'fw-bold fs-5 text-success';
-  } else {
-    elemDif.className = 'fw-bold fs-5 text-primary';
-  }
-}
-
-
-    
-// Zera os valores do painel
-function zerarPainelSaldo() {
-  saldoItemAtual = 0;
-  document.getElementById('txtSaldoItem').innerText = '0';
-  document.getElementById('txtDiferencaSaldo').innerText = '0';
-  document.getElementById('txtDiferencaSaldo').className = 'fw-bold fs-5 text-primary';
-}
-
-// Atualizar no evento de escolha do Autocomplete
-inputProd.addEventListener('blur', function() {
-  setTimeout(() => consultarSaldoItemAtual(), 200);
-});
-
-
-// Renderiza a tabela de consulta com a ordem exata de colunas solicitada
-// Renderiza a tabela de consulta com a opção de editar a quantidade
-function renderizarTabelaConsulta(itens) {
-  const corpo = document.getElementById('corpoTabelaConsulta');
-  corpo.innerHTML = '';
-  
-  if (itens.length === 0) {
-    corpo.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Nenhum registo encontrado.</td></tr>`;
-    atualizarContador();
-    return;
-  }
-
-  itens.forEach(item => {
-    const tr = document.createElement('tr');
-    tr.id = `linha-${item.ID}`;
-    
-    // Cor da diferença
-    let corDifClass = 'text-primary';
-    let difTexto = item.Diferenca;
-    if (item.Diferenca < 0) {
-      corDifClass = 'text-danger fw-bold';
-    } else if (item.Diferenca > 0) {
-      corDifClass = 'text-success fw-bold';
-      difTexto = `+${item.Diferenca}`;
+      document.getElementById('txtDiferencaSaldo').innerText = '0';
+      document.getElementById('txtDiferencaSaldo').className = 'fw-bold fs-5 text-primary';
     }
 
-    tr.innerHTML = `
-      <td><input type="checkbox" class="check-item" value="${item.ID}" onchange="atualizarContador()"></td>
-      <td>${item.Data}</td>
-      <td><strong>${item.Código}</strong></td>
-      <td><span class="badge bg-secondary">${item.SaldoEstoque !== undefined ? item.SaldoEstoque : 0}</span></td>
-      <td id="qtd-container-${item.ID}"><strong>${item.Quantidade}</strong></td>
-      <td><span id="dif-${item.ID}" class="${corDifClass}">${difTexto}</span></td>
-      <td>${item.Tipo}</td>
-      <td><span class="badge ${item['Inventario Feito'] === 'Sim' ? 'bg-success' : 'bg-secondary'}">${item['Inventario Feito']}</span></td>
-      <td>
-        <div class="d-flex gap-1">
-          <button id="btn-edit-${item.ID}" class="btn btn-warning btn-sm fw-bold text-dark" onclick="habilitarEdicaoConsulta('${item.Data}', '${item.ID}', ${item.Quantidade})">Editar</button>
-          <button class="btn btn-outline-danger btn-sm" onclick="excluirItem('${item.Data}', '${item.ID}')">Excluir</button>
-        </div>
-      </td>
-    `;
-    corpo.appendChild(tr);
-  });
-  atualizarContador();
-}
-
-// Transforma o campo de quantidade numa caixa de texto para edição direta na linha
-function habilitarEdicaoConsulta(dataMov, id, qtdAtual) {
-  const container = document.getElementById(`qtd-container-${id}`);
-  const btnEdit = document.getElementById(`btn-edit-${id}`);
-
-  container.innerHTML = `
-    <div class="input-group input-group-sm" style="width: 110px;">
-      <input type="number" id="input-qtd-${id}" class="form-control" value="${qtdAtual}" min="0">
-      <button class="btn btn-success" onclick="salvarEdicaoConsulta('${dataMov}', '${id}')" title="Salvar"><i class="bi bi-check-lg"></i></button>
-    </div>
-  `;
-  btnEdit.style.display = 'none';
-}
-
-// Envia a nova quantidade para o backend, recalcula e atualiza a tabela
-async function salvarEdicaoConsulta(dataMov, id) {
-  const novaQtd = parseInt(document.getElementById(`input-qtd-${id}`).value) || 0;
-
-  try {
-    const res = await fetch('/atualizar_quantidade_lote', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: dataMov, id: id, quantidade: novaQtd })
-    });
-    const data = await res.json();
-
-    if (data.sucesso) {
-      // Recarrega os dados da tabela para refletir a nova quantidade e diferença calculada
-      consultarMovimentacao();
-    } else {
-      alert(data.mensagem);
+    // SEMIACABADO
+    function mostrarSecaoSemiAcabado(elem) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      const secSemi = document.getElementById('sec-semi-acabado');
+      if (secSemi) secSemi.classList.add('active');
+      if (elem) elem.classList.add('active');
+      carregarSemiAcabadosFaltaContar();
     }
-  } catch (e) {
-    console.error(e);
-    alert('Erro ao atualizar a quantidade.');
-  }
-}
 
-// Filtra dinamicamente pelo código digitado no campo de pesquisa
-function filtrarTabelaConsulta() {
-  const termoCodigo = document.getElementById('filtroCodigoConsulta').value.trim().toUpperCase();
-  const termoTipo = document.getElementById('filtroTipoConsulta').value;
+    async function salvarCodigosParaContar() {
+      const txt = document.getElementById('txtCodigosContar').value.trim();
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
 
-  let filtrados = todosOsDadosConsulta;
+      if (!txt) {
+        alert('Cole os códigos na caixa de texto!');
+        return;
+      }
 
-  if (termoTipo) {
-    filtrados = filtrados.filter(item => item.Tipo === termoTipo);
-  }
+      const listaCodigos = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 
-  if (termoCodigo) {
-    filtrados = filtrados.filter(item => String(item.Código).toUpperCase().includes(termoCodigo));
-  }
+      try {
+        const res = await fetch('/salvar_codigos_contar_semi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataFormatada, codigos: listaCodigos })
+        });
+        const resultado = await res.json();
+        alert(resultado.mensagem);
+        if (resultado.sucesso) {
+          document.getElementById('txtCodigosContar').value = '';
+          carregarSemiAcabadosFaltaContar();
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro ao salvar códigos na planilha contagem_semi_acabado.');
+      }
+    }
 
-  renderizarTabelaConsulta(filtrados);
-}
+    async function carregarSemiAcabadosFaltaContar() {
+      carregarMetricasSemiAcabado();
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
+      const tbodyFalta = document.querySelector('#tabela-semi-acabado tbody');
+      const tbodySaldos = document.querySelector('#tabela-saldos-salvos tbody');
+      const contadorBadge = document.getElementById('contador-pendentes-semi');
 
-    
-async function carregarSemiAcabadosFaltaContar() {
-    carregarMetricasSemiAcabado();
-    let mes = document.getElementById('mes-semi').value;
-    let ano = document.getElementById('ano-semi').value;
-    let dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    let tbodyFalta = document.querySelector('#tabela-semi-acabado tbody');
-    let tbodySaldos = document.querySelector('#tabela-saldos-salvos tbody');
-    let contadorBadge = document.getElementById('contador-pendentes-semi');
+      tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 15px;">A verificar produtos...</td></tr>';
 
-    tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 15px;">A verificar produtos...</td></tr>';
-
-    try {
-        // 1. Carrega produtos que faltam contar
-        let resposta = await fetch(`/produtos_semi_acabados_faltam?mes=${mes}&ano=${ano}`);
-        let resultado = await resposta.json();
+      try {
+        const resposta = await fetch(`/produtos_semi_acabados_faltam?mes=${mes}&ano=${ano}`);
+        const resultado = await resposta.json();
 
         if (resultado.sucesso) {
-            let itens = resultado.itens || [];
-            contadorBadge.textContent = `Total por contar: ${itens.length} produtos`;
-            tbodyFalta.innerHTML = '';
+          const itens = resultado.itens || [];
+          contadorBadge.textContent = `Total por contar: ${itens.length} produtos`;
+          tbodyFalta.innerHTML = '';
 
-            if (itens.length === 0) {
-                tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #28a745; font-weight: bold; padding: 15px;">Parabéns! Todos os produtos já foram contados neste mês.</td></tr>';
-            } else {
-                itens.forEach((item) => {
-                    let tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${item.codigo}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">
-                            <button class="btn btn-danger btn-sm" onclick="excluirItemPendente('${item.codigo}')">Excluir</button>
-                        </td>
-                    `;
-                    tbodyFalta.appendChild(tr);
-                });
-            }
+          if (itens.length === 0) {
+            tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #28a745; font-weight: bold; padding: 15px;">Parabéns! Todos os produtos já foram contados neste mês.</td></tr>';
+          } else {
+            itens.forEach((item) => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
+                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${item.codigo}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                  <button class="btn btn-danger btn-sm" onclick="excluirItemPendente('${item.codigo}')">Excluir</button>
+                </td>
+              `;
+              tbodyFalta.appendChild(tr);
+            });
+          }
         }
 
-        // 2. Carrega os saldos salvos (agora contendo ID na primeira coluna separada por tabulação)
-        let resSaldos = await fetch(`/obter_saldo?data=${dataFormatada}`);
-        let dadosSaldos = await resSaldos.json();
+        const resSaldos = await fetch(`/obter_saldo?data=${dataFormatada}`);
+        const dadosSaldos = await resSaldos.json();
         tbodySaldos.innerHTML = '';
 
         if (dadosSaldos.sucesso && dadosSaldos.texto) {
-            let linhas = dadosSaldos.texto.split('\n');
-            linhas.forEach((linha) => {
-                let partes = linha.split('\t');
-                if (partes.length >= 3) {
-                    let idRegistro = partes[0];
-                    let codigo = partes[1];
-                    let qtd = partes[2];
-
-                    let tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${codigo}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${qtd}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">
-                            <div class="d-flex gap-1">
-                                <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarSaldoSalvoPorId('${idRegistro}', '${codigo}', '${qtd}')">Editar</button>
-                                <button class="btn btn-danger btn-sm" onclick="excluirSaldoSalvoPorId('${idRegistro}')">Excluir</button>
-                            </div>
-                        </td>
-                    `;
-                    tbodySaldos.appendChild(tr);
-                }
-            });
+          dadosSaldos.texto.split('\n').forEach((linha) => {
+            const partes = linha.split('\t');
+            if (partes.length >= 3) {
+              const [idRegistro, codigo, qtd] = partes;
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
+                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${codigo}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${qtd}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                  <div class="d-flex gap-1">
+                    <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarSaldoSalvoPorId('${idRegistro}', '${codigo}', '${qtd}')">Editar</button>
+                    <button class="btn btn-danger btn-sm" onclick="excluirSaldoSalvoPorId('${idRegistro}')">Excluir</button>
+                  </div>
+                </td>
+              `;
+              tbodySaldos.appendChild(tr);
+            }
+          });
         }
 
         if (tbodySaldos.innerHTML === '') {
-            tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado para este mês.</td></tr>';
+          tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado para este mês.</td></tr>';
         }
-
-    } catch (err) {
+      } catch (err) {
         console.error(err);
         tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: red; padding: 15px;">Erro de comunicação com o servidor.</td></tr>';
+      }
     }
-}
-    
-// --- EXCLUIR SALDO SALVO USANDO O ID EXATO ---
-async function excluirSaldoSalvoPorId(rowId) {
-    if (!confirm('Deseja realmente remover este saldo salvo com segurança (via ID)?')) return;
-    
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
 
-    try {
+    async function excluirSaldoSalvoPorId(rowId) {
+      if (!confirm('Deseja realmente remover este saldo salvo com segurança (via ID)?')) return;
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
+
+      try {
         const res = await fetch('/excluir_saldo_salvo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                id: rowId
-            })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataFormatada, id: rowId })
         });
         const dados = await res.json();
         if (dados.sucesso) {
-            carregarSemiAcabadosFaltaContar();
+          carregarSemiAcabadosFaltaContar();
         } else {
-            alert('Erro ao excluir saldo: ' + dados.mensagem);
+          alert('Erro ao excluir saldo: ' + dados.mensagem);
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro de comunicação com o servidor.');
+      }
     }
-}
 
+    function editarSaldoSalvoPorId(rowId, codigo, qtdAtual) {
+      const tabela = document.getElementById('tabela-saldos-salvos');
+      let linhaAlvo = null;
+      tabela.querySelectorAll('tbody tr').forEach(tr => {
+        if (tr.querySelector(`button[onclick*="${rowId}"]`)) linhaAlvo = tr;
+      });
+      if (!linhaAlvo) return;
 
-// --- EDICAO DIRETA NA TABELA DE SALDOS SALVOS USANDO O ID ---
-function editarSaldoSalvoPorId(rowId, codigo, qtdAtual) {
-    // Encontra a linha correspondente na tabela através de um atributo ou percorrendo as linhas
-    let tabela = document.getElementById('tabela-saldos-salvos');
-    let linhas = tabela.querySelectorAll('tbody tr');
-    
-    let linhaAlvo = null;
-    linhas.forEach(tr => {
-        // Como o ID está guardado no botão de exclusão ou edição, podemos identificá-lo
-        let btnEditar = tr.querySelector(`button[onclick*="${rowId}"]`);
-        if (btnEditar) {
-            linhaAlvo = tr;
-        }
-    });
-
-    if (!linhaAlvo) return;
-
-    let celulaQtd = linhaAlvo.cells[2];
-    let celulaAcoes = linhaAlvo.cells[3];
-
-    // Transforma a célula da quantidade em um input direto na linha
-    celulaQtd.innerHTML = `
+      linhaAlvo.cells[2].innerHTML = `
         <input type="number" id="input-edit-saldo-${rowId}" class="form-control form-control-sm" value="${qtdAtual}" style="max-width: 100px;">
-    `;
-
-    // Troca o botão de ação para Salvar / Cancelar
-    celulaAcoes.innerHTML = `
+      `;
+      linhaAlvo.cells[3].innerHTML = `
         <div class="d-flex gap-1">
-            <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoSaldoSalvoDireto('${rowId}', '${codigo}')"><i class="bi bi-check-lg"></i> Salvar</button>
-            <button class="btn btn-secondary btn-sm" onclick="carregarSemiAcabadosFaltaContar()">Cancelar</button>
+          <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoSaldoSalvoDireto('${rowId}')"><i class="bi bi-check-lg"></i> Salvar</button>
+          <button class="btn btn-secondary btn-sm" onclick="carregarSemiAcabadosFaltaContar()">Cancelar</button>
         </div>
-    `;
-}    
+      `;
+    }
 
+    async function salvarEdicaoSaldoSalvoDireto() {
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
+      const linhasTr = document.querySelectorAll('#tabela-saldos-salvos tbody tr');
 
+      const linhasAtualizadas = [];
+      linhasTr.forEach((tr) => {
+        const cod = tr.cells[1] ? tr.cells[1].innerText.trim() : '';
+        const inputQtd = tr.cells[2] ? tr.cells[2].querySelector('input') : null;
+        const q = inputQtd ? inputQtd.value : (tr.cells[2] ? tr.cells[2].innerText.trim() : '');
+        if (cod) linhasAtualizadas.push(`${cod}\t${q}`);
+      });
 
-
-
-async function salvarEdicaoSaldoSalvoDireto(rowId, codigo) {
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    const novaQtd = document.getElementById(`input-edit-saldo-${rowId}`).value;
-
-    // Coleta todos os dados atuais da tabela para reconstruir a lista e atualizar na planilha
-    const tabela = document.getElementById('tabela-saldos-salvos');
-    const linhasTr = tabela.querySelectorAll('tbody tr');
-    
-    let linhasAtualizadas = [];
-    linhasTr.forEach((tr) => {
-        let cod = tr.cells[1] ? tr.cells[1].innerText.trim() : '';
-        let q = tr.cells[2].querySelector('input') ? tr.cells[2].querySelector('input').value : (tr.cells[2] ? tr.cells[2].innerText.trim() : '');
-        
-        if (cod) {
-            linhasAtualizadas.appends ? linhasAtualizadas.push(`${cod}\t${q}`) : linhasAtualizadas.push(`${cod}\t${q}`);
-        }
-    });
-
-    try {
+      try {
         const res = await fetch('/salvar_saldo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                texto: linhasAtualizadas.join('\n')
-            })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataFormatada, texto: linhasAtualizadas.join('\n') })
         });
         const dados = await res.json();
         if (dados.sucesso) {
-            carregarSemiAcabadosFaltaContar(); // Atualiza a tabela na tela de forma limpa
+          carregarSemiAcabadosFaltaContar();
         } else {
-            alert('Erro ao atualizar saldo: ' + dados.mensagem);
+          alert('Erro ao atualizar saldo: ' + dados.mensagem);
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro de comunicação com o servidor.');
-    }
-}
-
-    
-// Função isolada para abrir a aba Semi-Acabado sem mexer na lógica anterior
-function mostrarSecaoSemiAcabado(elem) {
-  // Esconde todas as secções da página com a classe .page-section
-  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-  
-  // Remove o 'active' de todos os itens da sidebar
-  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
-  
-  // Mostra apenas a secção de semi-acabados
-  const secSemi = document.getElementById('sec-semi-acabado');
-  if (secSemi) {
-    secSemi.classList.add('active');
-  }
-  
-  // Marca o botão clicado como ativo
-  if (elem) {
-    elem.classList.add('active');
-  }
-  
-  // Dispara a busca dos pendentes automaticamente
-  if (typeof carregarSemiAcabadosFaltaContar === 'function') {
-    carregarSemiAcabadosFaltaContar();
-  }
-}
-
-
-
-// --- FUNÇÕES DE CONTROLE PARA A ABA SEMI-ACABADO ---
-
-async function salvarCodigosParaContar() {
-    const txt = document.getElementById('txtCodigosContar').value.trim();
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    
-    if (!txt) {
-        alert('Cole os códigos na caixa de texto!');
-        return;
+      }
     }
 
-    // Separa as linhas do texto colado
-    const listaCodigos = txt.split('\n')
-                            .map(l => l.trim())
-                            .filter(l => l.length > 0);
+    async function excluirItemPendente(codigo) {
+      if (!confirm(`Deseja realmente remover/excluir o registo do código ${codigo}?`)) return;
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
 
-    try {
-        const res = await fetch('/salvar_codigos_contar_semi', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                codigos: listaCodigos
-            })
-        });
-        const resultado = await res.json();
-        alert(resultado.mensagem);
-        if (resultado.sucesso) {
-            document.getElementById('txtCodigosContar').value = '';
-            carregarSemiAcabadosFaltaContar();
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro ao salvar códigos na planilha contagem_semi_acabado.');
-    }
-}
-
-
-
-
-    
-// Editar item pendente (joga o código direto para a aba de Nova Contagem)
-// --- EDIÇÃO DIRETA NA TABELA DE PRODUTOS QUE FALTAM CONTAR ---
-function editarItemPendente(idx, codigo) {
-    const tabela = document.getElementById('tabela-semi-acabado');
-    const linha = tabela.querySelectorAll('tbody tr')[idx];
-    if (!linha) return;
-
-    const celulaCodigo = linha.cells[1];
-    const celulaAcoes = linha.cells[2];
-    const codigoAtual = celulaCodigo.innerText.trim();
-
-    celulaCodigo.innerHTML = `
-        <input type="text" id="input-edit-cod-${idx}" class="form-control form-control-sm fw-bold" value="${codigoAtual}">
-    `;
-
-    celulaAcoes.innerHTML = `
-        <div class="d-flex gap-1">
-            <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoItemPendente(${idx}, '${codigoAtual}')"><i class="bi bi-check-lg"></i> Salvar</button>
-            <button class="btn btn-secondary btn-sm" onclick="carregarSemiAcabadosFaltaContar()">Cancelar</button>
-        </div>
-    `;
-}
-
-// Excluir item pendente / contagem lançada
-async function excluirItemPendente(codigo) {
-    if (!confirm(`Deseja realmente remover/excluir o registo do código ${codigo}?`)) return;
-    
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-
-    try {
-        // Busca a movimentação para encontrar o ID correspondente ao código e exclui
+      try {
         const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
         const dados = await res.json();
-        
         if (dados.sucesso && dados.itens) {
-            const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigo.toUpperCase());
-            if (itemEncontrado) {
-                const resExcluir = await fetch('/excluir_movimentacao', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
-                });
-                const rData = await resExcluir.json();
-                alert(rData.mensagem);
-                carregarSemiAcabadosFaltaContar();
-                return;
-            }
+          const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigo.toUpperCase());
+          if (itemEncontrado) {
+            const resExcluir = await fetch('/excluir_movimentacao', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
+            });
+            const rData = await resExcluir.json();
+            alert(rData.mensagem);
+            carregarSemiAcabadosFaltaContar();
+            return;
+          }
         }
         alert('Registo não encontrado na base de dados do mês.');
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro ao tentar excluir o item.');
-    }
-}
-
-// --- EDIGÃO DIRETA NA TABELA DE SALDOS SALVOS ---
-function editarSaldoSalvo(idx) {
-    const tabela = document.getElementById('tabela-saldos-salvos');
-    const linha = tabela.querySelectorAll('tbody tr')[idx];
-    if (!linha) return;
-
-    const celulaQtd = linha.cells[2];
-    const celulaAcoes = linha.cells[3];
-    const qtdAtual = celulaQtd.innerText.trim();
-
-    // Transforma a célula da quantidade num input e o botão de ação num botão de salvar
-    celulaQtd.innerHTML = `
-        <input type="number" id="input-edit-saldo-${idx}" class="form-control form-control-sm" value="${qtdAtual}" style="max-width: 100px;">
-    `;
-
-    celulaAcoes.innerHTML = `
-        <div class="d-flex gap-1">
-            <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoSaldoSalvo(${idx})"><i class="bi bi-check-lg"></i> Salvar</button>
-            <button class="btn btn-secondary btn-sm" onclick="carregarSemiAcabadosFaltaContar()">Cancelar</button>
-        </div>
-    `;
-}
-
-
-async function salvarEdicaoSaldoSalvo(idx) {
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    const novaQtd = document.getElementById(`input-edit-saldo-${idx}`).value;
-
-    const tabela = document.getElementById('tabela-saldos-salvos');
-    const linhasTr = tabela.querySelectorAll('tbody tr');
-    
-    let linhasAtualizadas = [];
-    linhasTr.forEach((tr, i) => {
-        const cod = tr.cells[1].innerText.trim();
-        let q = tr.cells[2].innerText.trim();
-        
-        // Se for a linha que estamos editando, pega o novo valor digitado
-        if (i === idx) {
-            q = novaQtd;
-        }
-        
-        if (cod) {
-            linhasAtualizadas.push(`${cod}\t${q}`);
-        }
-    });
-
-    try {
-        const res = await fetch('/salvar_saldo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                texto: linhasAtualizadas.join('\n')
-            })
-        });
-        const dados = await res.json();
-        if (dados.sucesso) {
-            carregarSemiAcabadosFaltaContar(); // Recarrega mantendo todos os registros intactos
-        } else {
-            alert('Erro ao atualizar saldo: ' + dados.mensagem);
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro de comunicação.');
-    }
-}
-
-
-
-
-    
-    
-// Excluir saldo salvo individualmente da lista
-async function excluirSaldoSalvo(idx) {
-    if (!confirm('Deseja remover este saldo salvo?')) return;
-    
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-
-    const tabela = document.getElementById('tabela-saldos-salvos');
-    const linhasTr = tabela.querySelectorAll('tbody tr');
-    
-    let novasLinhas = [];
-    linhasTr.forEach((tr, i) => {
-        if (i !== idx) {
-            const cod = tr.cells[1].innerText;
-            const q = tr.cells[2].innerText;
-            novasLinhas.push(`${cod}\t${q}`);
-        }
-    });
-
-    // Reenvia a lista atualizada sem o item excluído para a rota de salvar saldo
-    try {
-        const res = await fetch('/salvar_saldo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                texto: novasLinhas.join('\n')
-            })
-        });
-        const dados = await res.json();
-        if (dados.sucesso) {
-            carregarSemiAcabadosFaltaContar();
-        } else {
-            alert('Erro ao atualizar saldos: ' + dados.mensagem);
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro de conexão.');
-    }
-}
-
-
-
-
-
-async function salvarEdicaoItemPendente(idx, codigoAntigo) {
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    const novoCodigo = document.getElementById(`input-edit-cod-${idx}`).value.trim().toUpperCase();
-
-    if (!novoCodigo) {
-        alert('Informe um código válido!');
-        return;
+      }
     }
 
-    try {
-        // Busca a movimentação para alterar o código da linha existente na planilha
-        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
-        const dados = await res.json();
-        
-        if (dados.sucesso && dados.itens) {
-            const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigoAntigo.toUpperCase());
-            if (itemEncontrado) {
-                // Atualiza o registro existente
-                const resAtualizar = await fetch('/salvar_lote', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        data: dataFormatada,
-                        itens: [{
-                            CODIGO: novoCodigo,
-                            SALDO: itemEncontrado.SaldoEstoque || 0,
-                            QUANTIDADE: itemEncontrado.Quantidade || 1,
-                            DIFERENCA: itemEncontrado.Diferenca || 0,
-                            TIPO: itemEncontrado.Tipo || 'Semiacabado'
-                        }]
-                    })
-                });
-
-                // Remove o registro do código antigo
-                await fetch('/excluir_movimentacao', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
-                });
-
-                carregarSemiAcabadosFaltaContar();
-                return;
-            }
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro ao atualizar o item pendente.');
+    // ACESSÓRIO PRIMÁRIO
+    function mostrarSecaoAcessorios(elem) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      const secAcessorios = document.getElementById('sec-acessorios');
+      if (secAcessorios) secAcessorios.classList.add('active');
+      if (elem) elem.classList.add('active');
+      carregarAcessoriosFaltaContar();
     }
-}
 
+    async function salvarCodigosAcessorios() {
+      const txt = document.getElementById('txtCodigosContarAcessorios').value.trim();
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
 
-function mostrarSecaoAcessorios(elem) {
-  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
-  
-  const secAcessorios = document.getElementById('sec-acessorios');
-  if (secAcessorios) secAcessorios.classList.add('active');
-  if (elem) elem.classList.add('active');
-  
-  carregarAcessoriosFaltaContar();
-}
-
-async function salvarCodigosAcessorios() {
-    const txt = document.getElementById('txtCodigosContarAcessorios').value.trim();
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    
-    if (!txt) {
+      if (!txt) {
         alert('Cole os códigos na caixa de texto!');
         return;
-    }
+      }
 
-    const listaCodigos = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      const listaCodigos = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 
-    try {
+      try {
         const res = await fetch('/salvar_codigos_contar_acessorios', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: dataFormatada, codigos: listaCodigos })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataFormatada, codigos: listaCodigos })
         });
         const resultado = await res.json();
         alert(resultado.mensagem);
         if (resultado.sucesso) {
-            document.getElementById('txtCodigosContarAcessorios').value = '';
-            carregarAcessoriosFaltaContar();
+          document.getElementById('txtCodigosContarAcessorios').value = '';
+          carregarAcessoriosFaltaContar();
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro ao salvar códigos.');
+      }
     }
-}
 
-async function salvarSaldoEstoqueAcessorios() {
-    const txtArea = document.getElementById('txtSaldoEstoqueAcessorios');
-    const textoColado = txtArea.value.trim();
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataConsulta = `${mes}/${ano}`;
+    async function salvarSaldoEstoqueAcessorios() {
+      const txtArea = document.getElementById('txtSaldoEstoqueAcessorios');
+      const textoColado = txtArea.value.trim();
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const dataConsulta = `${mes}/${ano}`;
 
-    if (!textoColado) {
+      if (!textoColado) {
         alert('Cole os dados antes de salvar!');
         return;
-    }
+      }
 
-    try {
+      try {
         const res = await fetch('/salvar_saldo_acessorios', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: dataConsulta, texto: textoColado })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataConsulta, texto: textoColado })
         });
         const dados = await res.json();
         alert(dados.mensagem);
         if (dados.sucesso) {
-            txtArea.value = '';
-            carregarAcessoriosFaltaContar();
+          txtArea.value = '';
+          carregarAcessoriosFaltaContar();
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro ao salvar saldo de acessórios!');
+      }
     }
-}
 
-async function carregarAcessoriosFaltaContar() {
-    carregarMetricasAcessorios();
-    let mes = document.getElementById('mes-acessorios').value;
-    let ano = document.getElementById('ano-acessorios').value;
-    let dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    let tbodyFalta = document.querySelector('#tabela-acessorios-faltam tbody');
-    let tbodySaldos = document.querySelector('#tabela-saldos-acessorios tbody');
-    let contadorBadge = document.getElementById('contador-pendentes-acessorios');
+    async function carregarAcessoriosFaltaContar() {
+      carregarMetricasAcessorios();
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
+      const tbodyFalta = document.querySelector('#tabela-acessorios-faltam tbody');
+      const tbodySaldos = document.querySelector('#tabela-saldos-acessorios tbody');
+      const contadorBadge = document.getElementById('contador-pendentes-acessorios');
 
-    tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 15px;">A verificar acessórios...</td></tr>';
+      tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 15px;">A verificar acessórios...</td></tr>';
 
-    try {
-        let resposta = await fetch(`/produtos_acessorios_faltam?mes=${mes}&ano=${ano}`);
-        let resultado = await resposta.json();
+      try {
+        const resposta = await fetch(`/produtos_acessorios_faltam?mes=${mes}&ano=${ano}`);
+        const resultado = await resposta.json();
 
         if (resultado.sucesso) {
-            let itens = resultado.itens || [];
-            contadorBadge.textContent = `Total por contar: ${itens.length} acessórios`;
-            tbodyFalta.innerHTML = '';
+          const itens = resultado.itens || [];
+          contadorBadge.textContent = `Total por contar: ${itens.length} acessórios`;
+          tbodyFalta.innerHTML = '';
 
-            if (itens.length === 0) {
-                tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #28a745; font-weight: bold; padding: 15px;">Parabéns! Todos os acessórios já foram contados.</td></tr>';
-            } else {
-                itens.forEach((item, idx) => {
-                    let tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${item.codigo}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">
-                            <div class="d-flex gap-1">
-                                <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarItemPendenteAcessorios(${idx}, '${item.codigo}')">Editar</button>
-                                <button class="btn btn-danger btn-sm" onclick="excluirItemPendenteAcessorios('${item.codigo}')">Excluir</button>
-                            </div>
-                        </td>
-                    `;
-                    tbodyFalta.appendChild(tr);
-                });
-            }
+          if (itens.length === 0) {
+            tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #28a745; font-weight: bold; padding: 15px;">Parabéns! Todos os acessórios já foram contados.</td></tr>';
+          } else {
+            itens.forEach((item) => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
+                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${item.codigo}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                  <button class="btn btn-danger btn-sm" onclick="excluirItemPendenteAcessorios('${item.codigo}')">Excluir</button>
+                </td>
+              `;
+              tbodyFalta.appendChild(tr);
+            });
+          }
         }
 
-        // Carrega saldos salvos com ID
-        let resSaldos = await fetch(`/obter_saldo_acessorios?data=${dataFormatada}`);
-        let dadosSaldos = await resSaldos.json();
+        const resSaldos = await fetch(`/obter_saldo_acessorios?data=${dataFormatada}`);
+        const dadosSaldos = await resSaldos.json();
         tbodySaldos.innerHTML = '';
 
         if (dadosSaldos.sucesso && dadosSaldos.texto) {
-            let linhas = dadosSaldos.texto.split('\n');
-            linhas.forEach((linha) => {
-                let partes = linha.split('\t');
-                if (partes.length >= 3) {
-                    let idReg = partes[0];
-                    let codigo = partes[1];
-                    let qtd = partes[2];
-
-                    let tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${codigo}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${qtd}</td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">
-                            <div class="d-flex gap-1">
-                                <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarSaldoAcessoriosSalvoPorId('${idReg}', '${codigo}', '${qtd}')">Editar</button>
-                                <button class="btn btn-danger btn-sm" onclick="excluirSaldoAcessorios('${idReg}')">Excluir</button>
-                            </div>
-                        </td>
-                    `;
-                    tbodySaldos.appendChild(tr);
-                }
-            });
+          dadosSaldos.texto.split('\n').forEach((linha) => {
+            const partes = linha.split('\t');
+            if (partes.length >= 3) {
+              const [idReg, codigo, qtd] = partes;
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td style="padding: 8px; border: 1px solid #ddd;">${dataFormatada}</td>
+                <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">${codigo}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">${qtd}</td>
+                <td style="padding: 8px; border: 1px solid #ddd;">
+                  <button class="btn btn-danger btn-sm" onclick="excluirSaldoAcessorios('${idReg}')">Excluir</button>
+                </td>
+              `;
+              tbodySaldos.appendChild(tr);
+            }
+          });
         }
 
         if (tbodySaldos.innerHTML === '') {
-            tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado.</td></tr>';
+          tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado.</td></tr>';
         }
-
-    } catch (err) {
+      } catch (err) {
         console.error(err);
         tbodyFalta.innerHTML = '<tr><td colspan="3" style="text-align: center; color: red; padding: 15px;">Erro de comunicação.</td></tr>';
+      }
     }
-}
 
+    async function excluirSaldoAcessorios(rowId) {
+      if (!confirm('Deseja remover este saldo salvo?')) return;
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
 
-// Editar item pendente de acessórios
-function editarItemPendenteAcessorios(idx, codigo) {
-    const tabela = document.getElementById('tabela-acessorios-faltam');
-    const linha = tabela.querySelectorAll('tbody tr')[idx];
-    if (!linha) return;
-
-    const celulaCodigo = linha.cells[1];
-    const celulaAcoes = linha.cells[2];
-    const codigoAtual = celulaCodigo.innerText.trim();
-
-    celulaCodigo.innerHTML = `
-        <input type="text" id="input-edit-cod-acess-${idx}" class="form-control form-control-sm fw-bold" value="${codigoAtual}">
-    `;
-
-    celulaAcoes.innerHTML = `
-        <div class="d-flex gap-1">
-            <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoItemPendenteAcessorios(${idx}, '${codigoAtual}')"><i class="bi bi-check-lg"></i> Salvar</button>
-            <button class="btn btn-secondary btn-sm" onclick="carregarAcessoriosFaltaContar()">Cancelar</button>
-        </div>
-    `;
-}
-
-    
-async function excluirSaldoAcessorios(rowId) {
-    if (!confirm('Deseja remover este saldo salvo?')) return;
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-
-    try {
+      try {
         const res = await fetch('/excluir_saldo_acessorios', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: dataFormatada, id: rowId })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: dataFormatada, id: rowId })
         });
         const dados = await res.json();
         if (dados.sucesso) {
-            carregarAcessoriosFaltaContar();
+          carregarAcessoriosFaltaContar();
         } else {
-            alert('Erro: ' + dados.mensagem);
+          alert('Erro: ' + dados.mensagem);
         }
-    } catch (e) {
+      } catch (e) {
         console.error(e);
-    }
-}
-
-
-// Adiciona o fechamento automático da sidebar ao clicar em qualquer link do menu em telas menores ou por preferência
-document.querySelectorAll('.sidebar a').forEach(link => {
-    link.addEventListener('click', function() {
-        const sidebar = document.getElementById('sidebar');
-        const mainContent = document.getElementById('mainContent');
-        
-        // Se a sidebar NÃO estiver recolhida (ou seja, aberta), fecha ela
-        if (!sidebar.classList.contains('collapsed')) {
-            sidebar.classList.add('collapsed');
-            mainContent.classList.add('expanded');
-        }
-    });
-});
-
-async function salvarEdicaoItemPendenteAcessorios(idx, codigoAntigo) {
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    const novoCodigo = document.getElementById(`input-edit-cod-acess-${idx}`).value.trim().toUpperCase();
-
-    if (!novoCodigo) {
-        alert('Informe um código válido!');
-        return;
+      }
     }
 
-    try {
+    async function excluirItemPendenteAcessorios(codigo) {
+      if (!confirm(`Deseja realmente remover/excluir o registo do código ${codigo}?`)) return;
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
+
+      try {
         const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
         const dados = await res.json();
-        
         if (dados.sucesso && dados.itens) {
-            const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigoAntigo.toUpperCase());
-            if (itemEncontrado) {
-                await fetch('/salvar_lote', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        data: dataFormatada,
-                        itens: [{
-                            CODIGO: novoCodigo,
-                            SALDO: itemEncontrado.SaldoEstoque || 0,
-                            QUANTIDADE: itemEncontrado.Quantidade || 1,
-                            DIFERENCA: itemEncontrado.Diferenca || 0,
-                            TIPO: 'Acessório Primário'
-                        }]
-                    })
-                });
-
-                await fetch('/excluir_movimentacao', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
-                });
-
-                carregarAcessoriosFaltaContar();
-                return;
-            }
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro ao atualizar o item pendente.');
-    }
-}
-
-
-async function excluirItemPendenteAcessorios(codigo) {
-    if (!confirm(`Deseja realmente remover/excluir o registo do código ${codigo}?`)) return;
-    
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-
-    try {
-        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
-        const dados = await res.json();
-        
-        if (dados.sucesso && dados.itens) {
-            const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigo.toUpperCase());
-            if (itemEncontrado) {
-                const resExcluir = await fetch('/excluir_movimentacao', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
-                });
-                const rData = await resExcluir.json();
-                alert(rData.mensagem);
-                carregarAcessoriosFaltaContar();
-                return;
-            }
+          const itemEncontrado = dados.itens.find(i => i.Código.toUpperCase() === codigo.toUpperCase());
+          if (itemEncontrado) {
+            const resExcluir = await fetch('/excluir_movimentacao', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
+            });
+            const rData = await resExcluir.json();
+            alert(rData.mensagem);
+            carregarAcessoriosFaltaContar();
+            return;
+          }
         }
         alert('Registo não encontrado na base de dados do mês.');
-    } catch (e) {
+      } catch (e) {
         console.error(e);
         alert('Erro ao tentar excluir o item.');
+      }
     }
-}
 
+    // MÉTRICAS E EFICIÊNCIA
+    async function carregarMetricasAcessorios() {
+      const mes = document.getElementById('mes-acessorios').value;
+      const ano = document.getElementById('ano-acessorios').value;
+      const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
 
-
-
-// Edição direta do saldo salvo de acessórios usando o ID
-function editarSaldoAcessoriosSalvoPorId(rowId, codigo, qtdAtual) {
-    let tabela = document.getElementById('tabela-saldos-acessorios');
-    let linhas = tabela.querySelectorAll('tbody tr');
-    
-    let linhaAlvo = null;
-    linhas.forEach(tr => {
-        let btnEditar = tr.querySelector(`button[onclick*="${rowId}"]`);
-        if (btnEditar) linhaAlvo = tr;
-    });
-
-    if (!linhaAlvo) return;
-
-    let celulaQtd = linhaAlvo.cells[2];
-    let celulaAcoes = linhaAlvo.cells[3];
-
-    celulaQtd.innerHTML = `
-        <input type="number" id="input-edit-saldo-acess-${rowId}" class="form-control form-control-sm" value="${qtdAtual}" style="max-width: 100px;">
-    `;
-
-    celulaAcoes.innerHTML = `
-        <div class="d-flex gap-1">
-            <button class="btn btn-success btn-sm fw-bold" onclick="salvarEdicaoSaldoAcessoriosDireto('${rowId}')"><i class="bi bi-check-lg"></i> Salvar</button>
-            <button class="btn btn-secondary btn-sm" onclick="carregarAcessoriosFaltaContar()">Cancelar</button>
-        </div>
-    `;
-}
-
-
-
-
-
-async function salvarEdicaoSaldoAcessoriosDireto(rowId) {
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-    const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
-    const novaQtd = document.getElementById(`input-edit-saldo-acess-${rowId}`).value;
-
-    const tabela = document.getElementById('tabela-saldos-acessorios');
-    const linhasTr = tabela.querySelectorAll('tbody tr');
-    
-    let linhasAtualizadas = [];
-    linhasTr.forEach((tr) => {
-        let cod = tr.cells[1] ? tr.cells[1].innerText.trim() : '';
-        let q = tr.cells[2].querySelector('input') ? tr.cells[2].querySelector('input').value : (tr.cells[2] ? tr.cells[2].innerText.trim() : '');
-        
-        if (cod) {
-            linhasAtualizadas.push(`${cod}\t${q}`);
-        }
-    });
-
-    try {
-        const res = await fetch('/salvar_saldo_acessorios', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                data: dataFormatada,
-                texto: linhasAtualizadas.join('\n')
-            })
-        });
-        const dados = await res.json();
-        if (dados.sucesso) {
-            carregarAcessoriosFaltaContar();
-        } else {
-            alert('Erro ao atualizar saldo: ' + dados.mensagem);
-        }
-    } catch (e) {
-        console.error(e);
-        alert('Erro de comunicação com o servidor.');
-    }
-}
-
-
-async function carregarMetricasAcessorios() {
-    const mes = document.getElementById('mes-acessorios').value;
-    const ano = document.getElementById('ano-acessorios').value;
-
-    const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
-
-    try {
+      try {
         const res = await fetch(`/metricas_acessorios?mes=${mes}&ano=${ano}`);
         const dados = await res.json();
 
         if (dados.sucesso) {
-            // Card 1: Acurácia por SKU
-            document.getElementById('ind-acess-contados').innerText = dados.acuracia.contados;
-            document.getElementById('ind-acess-corretos').innerText = dados.acuracia.corretos;
-            document.getElementById('ind-acess-pct').innerText = formatarPct(dados.acuracia.percentual);
+          document.getElementById('ind-acess-contados').innerText = dados.acuracia.contados;
+          document.getElementById('ind-acess-corretos').innerText = dados.acuracia.corretos;
+          document.getElementById('ind-acess-pct').innerText = formatarPct(dados.acuracia.percentual);
 
-            // Card 2: Índice de Divergência Líquida
-            document.getElementById('ind-div-volume').innerText = dados.divergencia.volume_contado;
-            const somaDif = dados.divergencia.soma_diferenca;
-            const elSoma = document.getElementById('ind-div-soma');
-            elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
-            elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
+          document.getElementById('ind-div-volume').innerText = dados.divergencia.volume_contado;
+          const somaDif = dados.divergencia.soma_diferenca;
+          const elSoma = document.getElementById('ind-div-soma');
+          elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
+          elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
 
-            const elPctDiv = document.getElementById('ind-div-pct');
-            const pctDiv = dados.divergencia.percentual;
-            elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
-            elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
+          const elPctDiv = document.getElementById('ind-div-pct');
+          const pctDiv = dados.divergencia.percentual;
+          elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
+          elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
 
-            // Card 3: Eficiência
-            document.getElementById('ind-efi-contados').innerText = dados.eficiencia.contados;
-            document.getElementById('ind-efi-faltam').innerText = dados.eficiencia.falta_contar;
-            document.getElementById('ind-efi-pct').innerText = formatarPct(dados.eficiencia.percentual);
+          document.getElementById('ind-efi-contados').innerText = dados.eficiencia.contados;
+          document.getElementById('ind-efi-faltam').innerText = dados.eficiencia.falta_contar;
+          document.getElementById('ind-efi-pct').innerText = formatarPct(dados.eficiencia.percentual);
         }
-    } catch (e) {
+      } catch (e) {
         console.error('Erro ao carregar métricas de acessórios:', e);
+      }
     }
-}
 
+    async function carregarMetricasSemiAcabado() {
+      const mes = document.getElementById('mes-semi').value;
+      const ano = document.getElementById('ano-semi').value;
+      const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
 
-
-
-async function carregarMetricasSemiAcabado() {
-    const mes = document.getElementById('mes-semi').value;
-    const ano = document.getElementById('ano-semi').value;
-
-    const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
-
-    try {
+      try {
         const res = await fetch(`/metricas_semi_acabado?mes=${mes}&ano=${ano}`);
         const dados = await res.json();
 
         if (dados.sucesso) {
-            // Card 1: Acurácia por SKU
-            document.getElementById('ind-semi-contados').innerText = dados.acuracia.contados;
-            document.getElementById('ind-semi-corretos').innerText = dados.acuracia.corretos;
-            document.getElementById('ind-semi-pct').innerText = formatarPct(dados.acuracia.percentual);
+          document.getElementById('ind-semi-contados').innerText = dados.acuracia.contados;
+          document.getElementById('ind-semi-corretos').innerText = dados.acuracia.corretos;
+          document.getElementById('ind-semi-pct').innerText = formatarPct(dados.acuracia.percentual);
 
-            // Card 2: Índice de Divergência Líquida
-            document.getElementById('ind-semi-div-volume').innerText = dados.divergencia.volume_contado;
-            const somaDif = dados.divergencia.soma_diferenca;
-            const elSoma = document.getElementById('ind-semi-div-soma');
-            elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
-            elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
+          document.getElementById('ind-semi-div-volume').innerText = dados.divergencia.volume_contado;
+          const somaDif = dados.divergencia.soma_diferenca;
+          const elSoma = document.getElementById('ind-semi-div-soma');
+          elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
+          elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
 
-            const elPctDiv = document.getElementById('ind-semi-div-pct');
-            const pctDiv = dados.divergencia.percentual;
-            elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
-            elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
+          const elPctDiv = document.getElementById('ind-semi-div-pct');
+          const pctDiv = dados.divergencia.percentual;
+          elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
+          elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
 
-            // Card 3: Eficiência
-            window.contadosSemiAtual = Number(dados.eficiencia.contados) || 0;
-            document.getElementById('ind-semi-efi-contados').innerText = dados.eficiencia.contados;
-            const elFaltaSemi = document.getElementById('ind-semi-efi-faltam');
-            if (elFaltaSemi) {
+          contadosSemiAtual = Number(dados.eficiencia.contados) || 0;
+          document.getElementById('ind-semi-efi-contados').innerText = dados.eficiencia.contados;
+          const elFaltaSemi = document.getElementById('ind-semi-efi-faltam');
+          if (elFaltaSemi) {
+            if (elFaltaSemi.tagName === 'INPUT') {
+              elFaltaSemi.value = dados.eficiencia.falta_contar;
+            } else {
+              elFaltaSemi.innerText = dados.eficiencia.falta_contar;
+            }
+          }
+          document.getElementById('ind-semi-efi-pct').innerText = formatarPct(dados.eficiencia.percentual);
+
+          const salvoLocal = localStorage.getItem(_chaveEficienciaSemiSalva(mes, ano));
+          if (salvoLocal) {
+            try {
+              const parsed = JSON.parse(salvoLocal);
+              if (elFaltaSemi && parsed.falta_contar !== undefined) {
                 if (elFaltaSemi.tagName === 'INPUT') {
-                    elFaltaSemi.value = dados.eficiencia.falta_contar;
+                  elFaltaSemi.value = parsed.falta_contar;
                 } else {
-                    elFaltaSemi.innerText = dados.eficiencia.falta_contar;
+                  elFaltaSemi.innerText = parsed.falta_contar;
                 }
-            }
-            document.getElementById('ind-semi-efi-pct').innerText = formatarPct(dados.eficiencia.percentual);
-
-            // Reaplica o último Falta Contar e Eficiência enviados para este mês/ano
-            const salvoLocal = localStorage.getItem(_chaveEficienciaSemiSalva(mes, ano));
-            if (salvoLocal) {
-                try {
-                    const parsed = JSON.parse(salvoLocal);
-                    if (elFaltaSemi && parsed.falta_contar !== undefined) {
-                        if (elFaltaSemi.tagName === 'INPUT') {
-                            elFaltaSemi.value = parsed.falta_contar;
-                        } else {
-                            elFaltaSemi.innerText = parsed.falta_contar;
-                        }
-                    }
-                    if (parsed.eficiencia_pct) {
-                        document.getElementById('ind-semi-efi-pct').innerText = parsed.eficiencia_pct;
-                    }
-                } catch (_) {}
-            }
+              }
+              if (parsed.eficiencia_pct) {
+                document.getElementById('ind-semi-efi-pct').innerText = parsed.eficiencia_pct;
+              }
+            } catch (_) {}
+          }
         }
-    } catch (e) {
+      } catch (e) {
         console.error('Erro ao carregar métricas de semi-acabado:', e);
+      }
     }
-}
 
+    function _chaveEficienciaSemiSalva(mes, ano) {
+      return `eficiencia_semi_ultimo_${String(mes).padStart(2, '0')}_${ano}`;
+    }
 
-function _chaveEficienciaSemiSalva(mes, ano) {
-    return `eficiencia_semi_ultimo_${String(mes).padStart(2, '0')}_${ano}`;
-}
-    
+    function recalcularEficienciaSemiManual() {
+      const inputFaltam = document.getElementById('ind-semi-efi-faltam');
+      if (!inputFaltam) return;
+      const faltam = Math.max(0, parseInt(inputFaltam.value, 10) || 0);
+      const contados = Math.max(0, Number(contadosSemiAtual || 0));
+      const total = contados + faltam;
+      const eficiencia = total > 0 ? (contados / total) * 100 : 0;
+      document.getElementById('ind-semi-efi-pct').innerText = `${eficiencia.toFixed(2).replace('.', ',')}%`;
+    }
 
-let contadosSemiAtual = 0;
-
-function recalcularEficienciaSemiManual() {
-    const inputFaltam = document.getElementById('ind-semi-efi-faltam');
-    if (!inputFaltam) return;
-    const faltam = Math.max(0, parseInt(inputFaltam.value, 10) || 0);
-    const contados = Math.max(0, Number(window.contadosSemiAtual || 0));
-    const total = contados + faltam;
-    const eficiencia = total > 0 ? (contados / total) * 100 : 0;
-    document.getElementById('ind-semi-efi-pct').innerText = `${eficiencia.toFixed(2).replace('.', ',')}%`;
-}
-
-async function enviarParaPlanilhaEficiencia(origem) {
-    let mes, ano, tipo, faltaManual = null;
-    if (origem === 'semi') {
+    async function enviarParaPlanilhaEficiencia(origem) {
+      let mes, ano, tipo, faltaManual = null;
+      if (origem === 'semi') {
         mes = document.getElementById('mes-semi').value;
         ano = document.getElementById('ano-semi').value;
         tipo = 'Semiacabado';
         const elFalta = document.getElementById('ind-semi-efi-faltam');
         if (elFalta) faltaManual = Math.max(0, parseInt(elFalta.value, 10) || 0);
-    } else {
+      } else {
         mes = document.getElementById('mes-acessorios').value;
         ano = document.getElementById('ano-acessorios').value;
         tipo = 'Acessório Primário';
-    }
+      }
 
-    try {
+      try {
         const res = await fetch('/salvar_eficiencia', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                mes: mes,
-                ano: ano,
-                tipo: tipo,
-                falta_contar: faltaManual
-            })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mes: mes, ano: ano, tipo: tipo, falta_contar: faltaManual })
         });
         const dados = await res.json();
 
         if (dados.sucesso && origem === 'semi' && dados.dados) {
-            const eficSalva = Number(dados.dados.Eficiencia_Contagem);
-            const pctFormatado = `${eficSalva.toFixed(2).replace('.', ',')}%`;
-            localStorage.setItem(_chaveEficienciaSemiSalva(mes, ano), JSON.stringify({
-                falta_contar: faltaManual ?? 0,
-                eficiencia_pct: pctFormatado
-            }));
-            document.getElementById('ind-semi-efi-pct').innerText = pctFormatado;
+          const eficSalva = Number(dados.dados.Eficiencia_Contagem);
+          const pctFormatado = `${eficSalva.toFixed(2).replace('.', ',')}%`;
+          localStorage.setItem(_chaveEficienciaSemiSalva(mes, ano), JSON.stringify({
+            falta_contar: faltaManual ?? 0,
+            eficiencia_pct: pctFormatado
+          }));
+          document.getElementById('ind-semi-efi-pct').innerText = pctFormatado;
         }
 
         alert(dados.mensagem || (dados.sucesso ? 'Enviado com sucesso!' : 'Falha ao enviar.'));
-    } catch (e) {
+      } catch (e) {
         console.error('Erro ao enviar para planilha eficiencia:', e);
         alert('Erro de comunicação ao enviar para a planilha eficiencia.');
+      }
     }
-}
 
-async function sincronizarTodosTiposEficiencia(origem) {
-    let mes, ano, faltaSemiManual = null;
-    if (origem === 'semi') {
+    async function sincronizarTodosTiposEficiencia(origem) {
+      let mes, ano, faltaSemiManual = null;
+      if (origem === 'semi') {
         mes = document.getElementById('mes-semi').value;
         ano = document.getElementById('ano-semi').value;
         const elFalta = document.getElementById('ind-semi-efi-faltam');
         if (elFalta) faltaSemiManual = Math.max(0, parseInt(elFalta.value, 10) || 0);
-    } else {
+      } else {
         mes = document.getElementById('mes-acessorios').value;
         ano = document.getElementById('ano-acessorios').value;
-    }
+      }
 
-    try {
+      try {
         const res = await fetch('/sincronizar_eficiencia_todos_tipos', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                mes: mes,
-                ano: ano,
-                falta_contar_semi: faltaSemiManual
-            })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mes: mes, ano: ano, falta_contar_semi: faltaSemiManual })
         });
         const dados = await res.json();
         alert(dados.mensagem || (dados.sucesso ? 'Tipos enviados com sucesso!' : 'Falha ao enviar tipos.'));
-    } catch (e) {
+      } catch (e) {
         console.error('Erro ao sincronizar todos os tipos:', e);
         alert('Erro de comunicação ao enviar todos os tipos.');
-    }
-}
-
-
-function mostrarSecaoTipoDinamico(tipoNome, el) {
-  document.querySelectorAll('.nav-link-item').forEach(link => link.classList.remove('active'));
-  if (el) el.classList.add('active');
-  abrirSecaoTipo(tipoNome);
-}
-
-
-window.tipoSelecionadoAtual = 'Acessório Almoxarifado';
-
-function abrirSecaoTipo(tipoNome) {
-  window.tipoSelecionadoAtual = tipoNome;
-
-  document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
-  const secTipo = document.getElementById('sec-tipo-dinamico');
-  if (secTipo) secTipo.classList.add('active');
-
-  document.getElementById('titulo-tipo-dinamico').innerText = `${tipoNome} por Contar`;
-  document.getElementById('subtitulo-tipo-dinamico').innerText =
-    `Gerenciamento de saldos, colagem de códigos e controle de pendências de ${tipoNome}.`;
-  document.getElementById('titulo-tabela-faltam-tipo').innerText = `${tipoNome} que Faltam Contar`;
-  document.getElementById('btn-enviar-tipo-dinamico').innerHTML =
-    `<i class="bi bi-send-check"></i> Enviar Percentuais (${tipoNome})`;
-
-  carregarDadosTipoDinamico();
-}
-
-async function carregarDadosTipoDinamico() {
-  const tipo = window.tipoSelecionadoAtual;
-  const mes = document.getElementById('mes-tipo').value;
-  const ano = document.getElementById('ano-tipo').value;
-  const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
-  const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
-
-  const tbodyFalta = document.querySelector('#tabela-tipo-faltam tbody');
-  const tbodySaldos = document.querySelector('#tabela-saldos-tipo tbody');
-  const contadorBadge = document.getElementById('contador-pendentes-tipo');
-
-  tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center py-3">A verificar produtos...</td></tr>';
-
-  try {
-    // 1. Pendentes do tipo
-    const resPend = await fetch(`/produtos_tipo_faltam?tipo=${encodeURIComponent(tipo)}&mes=${mes}&ano=${ano}`);
-    const dadosPend = await resPend.json();
-    if (dadosPend.sucesso) {
-      const itens = dadosPend.itens || [];
-      contadorBadge.textContent = `Total por contar: ${itens.length} produtos`;
-      tbodyFalta.innerHTML = '';
-      if (itens.length === 0) {
-        tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center text-success fw-bold py-3">Todos os produtos já foram contados neste mês.</td></tr>';
-      } else {
-        itens.forEach(item => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${dataFormatada}</td>
-            <td class="fw-bold">${item.codigo}</td>
-            <td><button type="button" class="btn btn-danger btn-sm" onclick="excluirItemPendenteTipo('${item.codigo}')">Excluir</button></td>
-          `;
-          tbodyFalta.appendChild(tr);
-        });
       }
     }
 
-    // 2. Saldos salvos
-    const resSaldos = await fetch(`/obter_saldo?data=${encodeURIComponent(dataFormatada)}&tipo=${encodeURIComponent(tipo)}`);
-    const dadosSaldos = await resSaldos.json();
-    tbodySaldos.innerHTML = '';
-    if (dadosSaldos.sucesso && dadosSaldos.texto) {
-      dadosSaldos.texto.split('\n').forEach(linha => {
-        const partes = linha.split('\t');
-        if (partes.length >= 3) {
-          const [idRegistro, codigo, qtd] = partes;
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${dataFormatada}</td>
-            <td class="fw-bold">${codigo}</td>
-            <td>${qtd}</td>
-            <td>
-              <div class="d-flex gap-1">
-                <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarSaldoSalvoPorId('${idRegistro}', '${codigo}', '${qtd}')">Editar</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="excluirSaldoSalvoPorId('${idRegistro}')">Excluir</button>
-              </div>
-            </td>
-          `;
-          tbodySaldos.appendChild(tr);
+    // TIPO DINÂMICO (ACESSÓRIO ALMOXARIFADO E SUBPRODUTO)
+    function mostrarSecaoTipoDinamico(tipoNome, el) {
+      document.querySelectorAll('.nav-link-item').forEach(link => link.classList.remove('active'));
+      if (el) el.classList.add('active');
+      abrirSecaoTipo(tipoNome);
+    }
+
+    function abrirSecaoTipo(tipoNome) {
+      window.tipoSelecionadoAtual = tipoNome;
+
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+      const secTipo = document.getElementById('sec-tipo-dinamico');
+      if (secTipo) secTipo.classList.add('active');
+
+      document.getElementById('titulo-tipo-dinamico').innerText = `${tipoNome} por Contar`;
+      document.getElementById('subtitulo-tipo-dinamico').innerText =
+        `Gerenciamento de saldos, colagem de códigos e controle de pendências de ${tipoNome}.`;
+      document.getElementById('titulo-tabela-faltam-tipo').innerText = `${tipoNome} que Faltam Contar`;
+      document.getElementById('btn-enviar-tipo-dinamico').innerHTML =
+        `<i class="bi bi-send-check"></i> Enviar Percentuais (${tipoNome})`;
+
+      carregarDadosTipoDinamico();
+    }
+
+    async function carregarDadosTipoDinamico() {
+      const tipo = window.tipoSelecionadoAtual;
+      const mes = document.getElementById('mes-tipo').value;
+      const ano = document.getElementById('ano-tipo').value;
+      const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
+      const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
+
+      const tbodyFalta = document.querySelector('#tabela-tipo-faltam tbody');
+      const tbodySaldos = document.querySelector('#tabela-saldos-tipo tbody');
+      const contadorBadge = document.getElementById('contador-pendentes-tipo');
+
+      tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center py-3">A verificar produtos...</td></tr>';
+
+      try {
+        const resPend = await fetch(`/produtos_tipo_faltam?tipo=${encodeURIComponent(tipo)}&mes=${mes}&ano=${ano}`);
+        const dadosPend = await resPend.json();
+        if (dadosPend.sucesso) {
+          const itens = dadosPend.itens || [];
+          contadorBadge.textContent = `Total por contar: ${itens.length} produtos`;
+          tbodyFalta.innerHTML = '';
+          if (itens.length === 0) {
+            tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center text-success fw-bold py-3">Todos os produtos já foram contados neste mês.</td></tr>';
+          } else {
+            itens.forEach(item => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${dataFormatada}</td>
+                <td class="fw-bold">${item.codigo}</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="excluirItemPendenteTipo('${item.codigo}')">Excluir</button></td>
+              `;
+              tbodyFalta.appendChild(tr);
+            });
+          }
         }
-      });
+
+        const resSaldos = await fetch(`/obter_saldo?data=${encodeURIComponent(dataFormatada)}&tipo=${encodeURIComponent(tipo)}`);
+        const dadosSaldos = await resSaldos.json();
+        tbodySaldos.innerHTML = '';
+        if (dadosSaldos.sucesso && dadosSaldos.texto) {
+          dadosSaldos.texto.split('\n').forEach(linha => {
+            const partes = linha.split('\t');
+            if (partes.length >= 3) {
+              const [idRegistro, codigo, qtd] = partes;
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${dataFormatada}</td>
+                <td class="fw-bold">${codigo}</td>
+                <td>${qtd}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarSaldoSalvoPorId('${idRegistro}', '${codigo}', '${qtd}')">Editar</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="excluirSaldoSalvoPorId('${idRegistro}')">Excluir</button>
+                  </div>
+                </td>
+              `;
+              tbodySaldos.appendChild(tr);
+            }
+          });
+        }
+        if (!tbodySaldos.innerHTML) {
+          tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado para este mês.</td></tr>';
+        }
+
+        const resMet = await fetch(`/metricas_tipo?tipo=${encodeURIComponent(tipo)}&mes=${mes}&ano=${ano}`);
+        const met = await resMet.json();
+        if (met.sucesso) {
+          document.getElementById('ind-tipo-contados').innerText = met.acuracia.contados;
+          document.getElementById('ind-tipo-corretos').innerText = met.acuracia.corretos;
+          document.getElementById('ind-tipo-pct').innerText = formatarPct(met.acuracia.percentual);
+
+          document.getElementById('ind-tipo-div-volume').innerText = met.divergencia.volume_contado;
+          const somaDif = met.divergencia.soma_diferenca;
+          const elSoma = document.getElementById('ind-tipo-div-soma');
+          elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
+          elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
+
+          const pctDiv = met.divergencia.percentual;
+          const elPctDiv = document.getElementById('ind-tipo-div-pct');
+          elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
+          elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
+
+          document.getElementById('ind-tipo-efi-contados').innerText = met.eficiencia.contados;
+          document.getElementById('ind-tipo-efi-faltam').innerText = met.eficiencia.falta_contar;
+          document.getElementById('ind-tipo-efi-pct').innerText = formatarPct(met.eficiencia.percentual);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados do tipo:', err);
+        tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">Erro de comunicação com o servidor.</td></tr>';
+      }
     }
-    if (!tbodySaldos.innerHTML) {
-      tbodySaldos.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-2">Nenhum saldo guardado para este mês.</td></tr>';
-    }
 
-    // 3. Métricas (mesma lógica do Acessório Primário)
-    const resMet = await fetch(`/metricas_tipo?tipo=${encodeURIComponent(tipo)}&mes=${mes}&ano=${ano}`);
-    const met = await resMet.json();
-    if (met.sucesso) {
-      document.getElementById('ind-tipo-contados').innerText = met.acuracia.contados;
-      document.getElementById('ind-tipo-corretos').innerText = met.acuracia.corretos;
-      document.getElementById('ind-tipo-pct').innerText = formatarPct(met.acuracia.percentual);
+    async function enviarEficienciaTipoDinamico() {
+      const tipo = window.tipoSelecionadoAtual;
+      const mes = document.getElementById('mes-tipo').value;
+      const ano = document.getElementById('ano-tipo').value;
 
-      document.getElementById('ind-tipo-div-volume').innerText = met.divergencia.volume_contado;
-      const somaDif = met.divergencia.soma_diferenca;
-      const elSoma = document.getElementById('ind-tipo-div-soma');
-      elSoma.innerText = somaDif > 0 ? `+${somaDif}` : somaDif;
-      elSoma.className = somaDif < 0 ? 'text-danger fw-bold' : (somaDif > 0 ? 'text-success fw-bold' : 'text-dark fw-bold');
-
-      const pctDiv = met.divergencia.percentual;
-      const elPctDiv = document.getElementById('ind-tipo-div-pct');
-      elPctDiv.innerText = pctDiv > 0 ? `+${formatarPct(pctDiv)}` : formatarPct(pctDiv);
-      elPctDiv.className = pctDiv < 0 ? 'badge bg-danger fs-6' : (pctDiv > 0 ? 'badge bg-warning text-dark fs-6' : 'badge bg-success fs-6');
-
-      document.getElementById('ind-tipo-efi-contados').innerText = met.eficiencia.contados;
-      document.getElementById('ind-tipo-efi-faltam').innerText = met.eficiencia.falta_contar;
-      document.getElementById('ind-tipo-efi-pct').innerText = formatarPct(met.eficiencia.percentual);
-    }
-  } catch (err) {
-    console.error('Erro ao carregar dados do tipo:', err);
-    tbodyFalta.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">Erro de comunicação com o servidor.</td></tr>';
-  }
-}
-
-async function enviarEficienciaTipoDinamico() {
-  const tipo = window.tipoSelecionadoAtual;
-  const mes = document.getElementById('mes-tipo').value;
-  const ano = document.getElementById('ano-tipo').value;
-
-  try {
-    const res = await fetch('/salvar_eficiencia', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mes, ano, tipo, falta_contar: null })
-    });
-    const dados = await res.json();
-    alert(dados.mensagem || (dados.sucesso ? 'Enviado com sucesso!' : 'Falha ao enviar.'));
-  } catch (err) {
-    console.error('Erro ao enviar eficiência do tipo:', err);
-    alert('Erro ao enviar percentuais.');
-  }
-}
-
-async function salvarSaldoEstoqueTipoDinamico() {
-  const tipo = window.tipoSelecionadoAtual;
-  const txtArea = document.getElementById('txtSaldoEstoqueTipo');
-  const textoColado = txtArea.value.trim();
-  const mes = document.getElementById('mes-tipo').value;
-  const ano = document.getElementById('ano-tipo').value;
-  const dataConsulta = `${mes}/${ano}`;
-
-  if (!textoColado) {
-    alert('Cole os dados de Código e Saldo antes de salvar!');
-    return;
-  }
-
-  try {
-    const res = await fetch('/salvar_saldo_tipo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: tipo, data: dataConsulta, texto: textoColado })
-    });
-    const dados = await res.json();
-    alert(dados.mensagem || (dados.sucesso ? 'Saldo salvo!' : 'Erro ao salvar saldo.'));
-    if (dados.sucesso) {
-      txtArea.value = '';
-      carregarDadosTipoDinamico();
-    }
-  } catch (e) {
-    console.error(e);
-    alert('Erro de comunicação ao salvar saldo.');
-  }
-}
-
-async function salvarCodigosTipoDinamico() {
-  const tipo = window.tipoSelecionadoAtual;
-  const txt = document.getElementById('txtCodigosContarTipo').value.trim();
-  const mes = document.getElementById('mes-tipo').value;
-  const ano = document.getElementById('ano-tipo').value;
-  const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
-
-  if (!txt) {
-    alert('Cole os códigos na caixa de texto!');
-    return;
-  }
-
-  const listaCodigos = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-
-  try {
-    const res = await fetch('/salvar_codigos_contar_tipo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: tipo, data: dataFormatada, codigos: listaCodigos })
-    });
-    const resultado = await res.json();
-    alert(resultado.mensagem || (resultado.sucesso ? 'Códigos salvos!' : 'Erro ao salvar códigos.'));
-    if (resultado.sucesso) {
-      document.getElementById('txtCodigosContarTipo').value = '';
-      carregarDadosTipoDinamico();
-    }
-  } catch (e) {
-    console.error(e);
-    alert('Erro ao salvar códigos.');
-  }
-}
-
-async function excluirItemPendenteTipo(codigo) {
-  if (!confirm(`Deseja realmente remover/excluir o registro do código ${codigo}?`)) return;
-
-  const mes = document.getElementById('mes-tipo').value;
-  const ano = document.getElementById('ano-tipo').value;
-  const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
-
-  try {
-    const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
-    const dados = await res.json();
-
-    if (dados.sucesso && dados.itens) {
-      const itemEncontrado = dados.itens.find(i => String(i.Código).toUpperCase() === String(codigo).toUpperCase());
-      if (itemEncontrado) {
-        const resExcluir = await fetch('/excluir_movimentacao', {
+      try {
+        const res = await fetch('/salvar_eficiencia', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
+          body: JSON.stringify({ mes, ano, tipo, falta_contar: null })
         });
-        const rData = await resExcluir.json();
-        alert(rData.mensagem);
-        carregarDadosTipoDinamico();
-        return;
+        const dados = await res.json();
+        alert(dados.mensagem || (dados.sucesso ? 'Enviado com sucesso!' : 'Falha ao enviar.'));
+      } catch (err) {
+        console.error('Erro ao enviar eficiência do tipo:', err);
+        alert('Erro ao enviar percentuais.');
       }
     }
-    alert('Registro não encontrado na contagem do mês.');
-  } catch (e) {
-    console.error(e);
-    alert('Erro ao tentar excluir o item.');
-  }
-}
-    
-    
+
+    async function salvarSaldoEstoqueTipoDinamico() {
+      const tipo = window.tipoSelecionadoAtual;
+      const txtArea = document.getElementById('txtSaldoEstoqueTipo');
+      const textoColado = txtArea.value.trim();
+      const mes = document.getElementById('mes-tipo').value;
+      const ano = document.getElementById('ano-tipo').value;
+      const dataConsulta = `${mes}/${ano}`;
+
+      if (!textoColado) {
+        alert('Cole os dados de Código e Saldo antes de salvar!');
+        return;
+      }
+
+      try {
+        const res = await fetch('/salvar_saldo_tipo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tipo: tipo, data: dataConsulta, texto: textoColado })
+        });
+        const dados = await res.json();
+        alert(dados.mensagem || (dados.sucesso ? 'Saldo salvo!' : 'Erro ao salvar saldo.'));
+        if (dados.sucesso) {
+          txtArea.value = '';
+          carregarDadosTipoDinamico();
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao salvar saldo.');
+      }
+    }
+
+    async function salvarCodigosTipoDinamico() {
+      const tipo = window.tipoSelecionadoAtual;
+      const txt = document.getElementById('txtCodigosContarTipo').value.trim();
+      const mes = document.getElementById('mes-tipo').value;
+      const ano = document.getElementById('ano-tipo').value;
+      const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
+
+      if (!txt) {
+        alert('Cole os códigos na caixa de texto!');
+        return;
+      }
+
+      const listaCodigos = txt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+
+      try {
+        const res = await fetch('/salvar_codigos_contar_tipo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tipo: tipo, data: dataFormatada, codigos: listaCodigos })
+        });
+        const resultado = await res.json();
+        alert(resultado.mensagem || (resultado.sucesso ? 'Códigos salvos!' : 'Erro ao salvar códigos.'));
+        if (resultado.sucesso) {
+          document.getElementById('txtCodigosContarTipo').value = '';
+          carregarDadosTipoDinamico();
+        }
+      } catch (e) {
+        console.error(e);
+        alert('Erro ao salvar códigos.');
+      }
+    }
+
+    async function excluirItemPendenteTipo(codigo) {
+      if (!confirm(`Deseja realmente remover/excluir o registro do código ${codigo}?`)) return;
+
+      const mes = document.getElementById('mes-tipo').value;
+      const ano = document.getElementById('ano-tipo').value;
+      const dataFormatada = `${String(mes).padStart(2, '0')}/${ano}`;
+
+      try {
+        const res = await fetch(`/consultar_movimentacao?data=${encodeURIComponent(dataFormatada)}`);
+        const dados = await res.json();
+
+        if (dados.sucesso && dados.itens) {
+          const itemEncontrado = dados.itens.find(i => String(i.Código).toUpperCase() === String(codigo).toUpperCase());
+          if (itemEncontrado) {
+            const resExcluir = await fetch('/excluir_movimentacao', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: dataFormatada, id: itemEncontrado.ID })
+            });
+            const rData = await resExcluir.json();
+            alert(rData.mensagem);
+            carregarDadosTipoDinamico();
+            return;
+          }
+        }
+        alert('Registro não encontrado na contagem do mês.');
+      } catch (e) {
+        console.error(e);
+        alert('Erro ao tentar excluir o item.');
+      }
+    }
+
+    // FECHAMENTO AUTOMÁTICO DA SIDEBAR AO CLICAR NOS ITENS DO MENU
+    document.querySelectorAll('.sidebar a').forEach(link => {
+      link.addEventListener('click', function() {
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('mainContent');
+        if (!sidebar.classList.contains('collapsed')) {
+          sidebar.classList.add('collapsed');
+          mainContent.classList.add('expanded');
+        }
+      });
+    });
   </script>
 </body>
 </html>
