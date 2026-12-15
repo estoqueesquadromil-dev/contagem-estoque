@@ -2134,45 +2134,6 @@ function obterItensFiltradosConsulta() {
       URL.revokeObjectURL(url);
     }
 
-
-    
-  const mes = document.getElementById("selectMesConsulta")?.value || "mes";
-  const ano = document.getElementById("selectAnoConsulta")?.value || "ano";
-  const filtroAtual = document.getElementById("filtroDiferencaConsulta")?.value || "filtro";
-  const nomeArquivo = `consulta_estoque_${mes}_${ano}_${filtroAtual}`;
-
-  // Se a página já tiver a biblioteca SheetJS (XLSX) carregada, gera .xlsx real:
-  if (typeof XLSX !== "undefined") {
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(linhas);
-    XLSX.utils.book_append_sheet(wb, ws, "Consulta");
-    XLSX.writeFile(wb, `${nomeArquivo}.xlsx`);
-    return;
-  }
-
-  // Fallback sem biblioteca externa: gera CSV com separador ';' e BOM UTF-8 (abre direto no Excel BR)
-  const cabecalhos = Object.keys(linhas[0]);
-  const escaparCsv = (val) => {
-    const s = String(val ?? "");
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-
-  const csvLinhas = [
-    cabecalhos.map(escaparCsv).join(";"),
-    ...linhas.map((obj) => cabecalhos.map((col) => escaparCsv(obj[col])).join(";"))
-  ];
-
-  const blob = new Blob(["\uFEFF" + csvLinhas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${nomeArquivo}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
     async function salvarCodigosTipoDinamico() {
       const tipo = window.tipoSelecionadoAtual;
       const txt = document.getElementById('txtCodigosContarTipo').value.trim();
