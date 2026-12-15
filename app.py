@@ -2,34 +2,25 @@ import os
 import uuid
 import json
 import time
+import re
+from datetime import datetime
 import gspread
 from flask import Flask, render_template, request, jsonify
 from google.oauth2.service_account import Credentials
-from datetime import datetime
-import re
-from flask import request, jsonify
-
-
 
 
 app = Flask(__name__)
 
 # Nome oficial da planilha principal de contagem
 NOME_PLANILHA = 'todos_produtos_contagem'
-# Nome da planilha onde ficam as abas de saldo (ex: SALDO_10_2026)
+# Nome da planilha onde ficam as abas de saldo (ex: SALDO_10_2026) e pendências de semiacabado
 NOME_PLANILHA_SALDOS = 'contagem_semi_acabado'
 NOME_PLANILHA_ACESSORIOS = 'Acessórios_Primários'
-
 
 PLANILHAS_TIPOS = {
     'acessório primário': NOME_PLANILHA_ACESSORIOS,
     'acessório almoxarifado': 'Acessório Almoxarifado',
-    'folha de porta madeira': 'Folha de Porta Madeira',
-    'perfil': 'Perfil',
-    'produto acabado': 'Produto Acabado',
     'subproduto': 'Subproduto',
-    'vidro temperado': 'Vidro Temperado',
-    'vidros': 'Vidros',
 }
 
 TIPOS_EFICIENCIA_ATIVOS = [
@@ -43,30 +34,32 @@ CACHE_PRODUTOS = []
 ULTIMA_ATUALIZACAO_CACHE = 0
 TEMPO_CACHE_SEGUNDOS = 600  # Atualiza o cache a cada 10 minutos (600s)
 
+
 def conectar_google_sheets():
     try:
         scopes = [
             'https://www.googleapis.com/auth/spreadsheets',
             'https://www.googleapis.com/auth/drive'
         ]
-        
+
         if "GOOGLE_CREDENTIALS_JSON" in os.environ:
             creds_dict = json.loads(os.environ["GOOGLE_CREDENTIALS_JSON"])
             creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
         else:
             creds = Credentials.from_service_account_file('credenciais.json', scopes=scopes)
-            
+
         gc = gspread.authorize(creds)
         return gc
     except Exception as e:
         print(f"[ERRO] Falha ao autenticar: {e}")
         return None
 
+
 def obter_produtos_cached():
     """Carrega os produtos na memória do servidor e atualiza apenas a cada 10 minutos."""
     global CACHE_PRODUTOS, ULTIMA_ATUALIZACAO_CACHE
     agora = time.time()
-    
+
     if CACHE_PRODUTOS and (agora - ULTIMA_ATUALIZACAO_CACHE < TEMPO_CACHE_SEGUNDOS):
         return CACHE_PRODUTOS
 
@@ -74,10 +67,9 @@ def obter_produtos_cached():
         print("[CACHE] Carregando produtos do Google Sheets...")
         gc = conectar_google_sheets()
         if not gc:
-            return CACHE_PRODUTOS  
-            
+            return CACHE_PRODUTOS
+
         planilha = gc.open(NOME_PLANILHA)
-        # ALTERADO AQUI PARA LER DA ABA 'todos_produtos'
         sheet = planilha.worksheet('todos_produtos')
         dados = sheet.get_all_values()
 
@@ -104,11 +96,67 @@ def obter_produtos_cached():
     return CACHE_PRODUTOS
 
 
+def _converter_para_inteiro(valor):
+    if valor is None or valor == "":
+        return 0
+    if isinstance(valor, (int, float)):
+        return int(valor)
+    texto = str(valor).strip()
+    if '.' in texto and ',' in texto:
+        texto = texto.replace('.', '').replace(',', '.')
+    elif '.' in texto:
+        partes = texto.split('.')
+        if len(partes[-1]) == 3 and all(p.lstrip('-').isdigit() for p in partes):
+            texto = texto.replace('.', '')
+    elif ',' in texto:
+        texto = texto.replace(',', '.')
+    try:
+        return int(float(texto))
+    except ValueError:
+        return 0
+
+
+def _converter_float_br(valor):
+    if valor is None or valor == "":
+        return 0.0
+    if isinstance(valor, (int, float)):
+        return float(valor)
+    texto = str(valor).strip().replace('%', '')
+    if '.' in texto and ',' in texto:
+        texto = texto.replace('.', '').replace(',', '.')
+    elif '.' in texto:
+        partes = texto.split('.')
+        if len(partes[-1]) == 3 and all(p.lstrip('-').isdigit() for p in partes):
+            texto = texto.replace('.', '')
+    elif ',' in texto:
+        texto = texto.replace(',', '.')
+    try:
+        return float(texto)
+    except ValueError:
+        return 0.0
+
+
+def _abrir_aba_mes_flexivel(gc, nome_planilha, mes, ano):
+    mes_int = int(mes)
+    ano_int = int(ano)
+    candidatos = [
+        f"{mes_int:02d}/{ano_int}",
+        f"SALDO_{mes_int:02d}_{ano_int}",
+    ]
+    planilha = gc.open(nome_planilha)
+    for nome_aba in candidatos:
+        try:
+            return planilha.worksheet(nome_aba)
+        except gspread.exceptions.WorksheetNotFound:
+            continue
+    raise gspread.exceptions.WorksheetNotFound(f"Nenhuma aba encontrada ({candidatos}) em {nome_planilha}")
+
 
 # --- ROTA PRINCIPAL DO SITE ---
 @app.route('/')
 def index_contagem():
     return render_template('contagem_estoque.html')
+
 
 # --- ROTA DE AUTOCOMPLETE (ULTRA RÁPIDA VIA CACHE) ---
 @app.route('/buscar_produtos', methods=['GET'])
@@ -132,20 +180,20 @@ def buscar_produtos():
 
     return jsonify(resultados)
 
+
 # --- ROTA PARA FORÇAR ATUALIZAÇÃO DO CACHE (SE ALTERAR A PLANILHA) ---
 @app.route('/atualizar_cache', methods=['GET'])
 def atualizar_cache_manual():
     global ULTIMA_ATUALIZACAO_CACHE
-    ULTIMA_ATUALIZACAO_CACHE = 0  # Força recarregar no próximo request
+    ULTIMA_ATUALIZACAO_CACHE = 0
     obter_produtos_cached()
     return jsonify({"sucesso": True, "total_produtos": len(CACHE_PRODUTOS)})
 
-# --- ROTA PARA SALVAR LOTE ---
-# --- ROTA PARA SALVAR LOTE COM VALIDAÇÃO DE CÓDIGO ---
+
 # --- ROTA PARA SALVAR LOTE NA SEQUÊNCIA CORRETA ---
 @app.route('/salvar_lote', methods=['POST'])
 def salvar_lote():
-    dados = request.json
+    dados = request.json or {}
     data_lote = dados.get('data')  # Ex: "10/2026"
     itens = dados.get('itens', [])
 
@@ -156,21 +204,19 @@ def salvar_lote():
         produtos = obter_produtos_cached()
         codigos_validos = {p['codigo'].upper() for p in produtos}
 
-        # 1. Valida se todos os códigos enviados existem na planilha oficial
         for item in itens:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
             if not cod_item:
                 return jsonify({'sucesso': False, 'mensagem': 'Existe um item com código em branco!'})
             if cod_item not in codigos_validos:
                 return jsonify({
-                    'sucesso': False, 
+                    'sucesso': False,
                     'mensagem': f'Bloqueado! O código "{cod_item}" não existe na aba "todos_produtos".'
                 })
 
         gc = conectar_google_sheets()
         planilha = gc.open(NOME_PLANILHA)
-        
-        # 2. Verifica se a aba do mês já existe e quais códigos já foram contados nela para evitar duplicados
+
         codigos_ja_existentes_no_mes = set()
         try:
             sheet_mov = planilha.worksheet(data_lote)
@@ -180,11 +226,9 @@ def salvar_lote():
                 if c_existente:
                     codigos_ja_existentes_no_mes.add(c_existente)
         except gspread.exceptions.WorksheetNotFound:
-            # Se a aba ainda não existe, cria agora com o cabeçalho correto
             sheet_mov = planilha.add_worksheet(title=data_lote, rows="1000", cols="8")
             sheet_mov.append_row(["ID", "Data", "Código", "Saldo Estoque", "Quantidade Contada", "Diferença", "Tipo", "Inventario Feito"])
 
-        # Valida duplicidade contra o que já está na planilha do mês
         for item in itens:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
             if cod_item in codigos_ja_existentes_no_mes:
@@ -197,17 +241,20 @@ def salvar_lote():
         linhas_adicionar = []
         for item in itens:
             row_id = str(uuid.uuid4())[:8]
-            tipo_produto = str(item.get('TIPO', 'Semiacabado')).strip() # Pega o tipo exato escolhido no select
-            
+            tipo_produto = str(item.get('TIPO', 'Semiacabado')).strip()
+            saldo_val = _converter_para_inteiro(item.get('SALDO', 0))
+            qtd_val = _converter_para_inteiro(item.get('QUANTIDADE', 0))
+            dif_val = qtd_val - saldo_val
+
             linhas_adicionar.append([
                 row_id,
                 data_lote,
                 item.get('CODIGO', ''),
-                int(item.get('SALDO', 0)),
-                int(item.get('QUANTIDADE', 1)),
-                int(item.get('DIFERENCA', 0)),
-                tipo_produto, # Grava o tipo correto (ex: Semiacabado) na coluna G
-                'Não' # Inventario Feito
+                saldo_val,
+                qtd_val,
+                dif_val,
+                tipo_produto,
+                'Não'
             ])
 
         sheet_mov.append_rows(linhas_adicionar)
@@ -215,36 +262,17 @@ def salvar_lote():
     except Exception as e:
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao salvar: {str(e)}'})
 
+
 @app.route('/consultar_movimentacao', methods=['GET'])
 def consultar_movimentacao():
     try:
-        data_consulta = request.args.get('data')  # Ex: "11/2026"
+        data_consulta = request.args.get('data')
         if not data_consulta:
             return jsonify({"sucesso": False, "mensagem": "Data não informada."})
 
         gc = conectar_google_sheets()
         if not gc:
             return jsonify({"sucesso": False, "mensagem": "Erro de conexão com o Google Sheets."})
-
-        def converter_para_inteiro(valor):
-            if valor is None or valor == "":
-                return 0
-            if isinstance(valor, (int, float)):
-                return int(valor)
-            texto = str(valor).strip()
-            # Trata formato brasileiro (ex: "1.200" -> 1200; "10,5" -> 10)
-            if '.' in texto and ',' in texto:
-                texto = texto.replace('.', '').replace(',', '.')
-            elif '.' in texto:
-                partes = texto.split('.')
-                if len(partes[-1]) == 3 and all(p.isdigit() for p in partes):
-                    texto = texto.replace('.', '')
-            elif ',' in texto:
-                texto = texto.replace(',', '.')
-            try:
-                return int(float(texto))
-            except ValueError:
-                return 0
 
         try:
             planilha_principal = gc.open(NOME_PLANILHA)
@@ -255,14 +283,8 @@ def consultar_movimentacao():
             for r in registros:
                 codigo = str(r.get("Código", "")).strip()
                 tipo_prod = str(r.get("Tipo", "Semiacabado")).strip()
-
-                # Usa o Saldo Estoque já salvo na contagem (não sobrescreve ao mudar o saldo geral)
-                saldo_salvo = r.get("Saldo Estoque", 0)
-                saldo_estoque = converter_para_inteiro(saldo_salvo)
-
-                qtd = r.get("Quantidade Contada", r.get("Quantidade", 0))
-                qtd_int = converter_para_inteiro(qtd)
-
+                saldo_estoque = _converter_para_inteiro(r.get("Saldo Estoque", 0))
+                qtd_int = _converter_para_inteiro(r.get("Quantidade Contada", r.get("Quantidade", 0)))
                 diferenca = qtd_int - saldo_estoque
 
                 itens_formatados.append({
@@ -285,15 +307,10 @@ def consultar_movimentacao():
         return jsonify({"sucesso": False, "mensagem": str(e)})
 
 
-
-
-
-
-
 # --- ROTA PARA EXCLUIR MOVIMENTAÇÃO ---
 @app.route('/excluir_movimentacao', methods=['POST'])
 def excluir_movimentacao():
-    dados = request.json
+    dados = request.json or {}
     data_mov = dados.get('data')
     row_id = str(dados.get('id', '')).strip()
     try:
@@ -309,30 +326,29 @@ def excluir_movimentacao():
     except Exception as e:
         return jsonify({'sucesso': False, 'mensagem': f'Erro: {str(e)}'})
 
+
 # --- ROTA PARA ATUALIZAR STATUS DE INVENTÁRIO FEITO ---
 @app.route('/atualizar_status_lote_por_id', methods=['POST'])
 def atualizar_status_lote_por_id():
     try:
-        dados = request.get_json()
+        dados = request.get_json() or {}
         data_consulta = str(dados.get('data', '')).strip()
         ids = [str(i).strip() for i in dados.get('ids', [])]
         novo_status = str(dados.get('status', 'Não')).strip()
-        
+
         gc = conectar_google_sheets()
         aba = gc.open(NOME_PLANILHA).worksheet(data_consulta)
         linhas = aba.get_all_values()
-        
+
         updates = []
         for idx, linha in enumerate(linhas[1:], start=2):
             if len(linha) > 0 and str(linha[0]).strip() in ids:
-                # Atualiza a coluna H (Inventario Feito) em vez da F
                 updates.append({'range': f'H{idx}', 'values': [[novo_status]]})
         if updates:
             aba.batch_update(updates)
         return jsonify({'sucesso': True, 'mensagem': 'Inventário Feito atualizado com sucesso!'})
     except Exception as e:
         return jsonify({'sucesso': False, 'mensagem': f'Erro: {str(e)}'})
-
 
 
 # --- ROTA DE TESTE DIRETO ---
@@ -349,19 +365,12 @@ def teste_direto_planilha():
         return jsonify({"sucesso": False, "erro": str(e)})
 
 
-
-
-
-
-
-# --- ROTA PARA SALVAR O SALDO DE ESTOQUE ---
-# --- ROTA PARA SALVAR O SALDO DE ESTOQUE ---
 # --- ROTA PARA SALVAR O SALDO DE ESTOQUE COM ID ---
 @app.route('/salvar_saldo', methods=['POST'])
 def salvar_saldo():
     try:
-        dados = request.json
-        data_mes_ano = dados.get('data')  # Ex: "10/2026"
+        dados = request.json or {}
+        data_mes_ano = dados.get('data')
         texto_colado = dados.get('texto', '')
 
         if not data_mes_ano or not texto_colado:
@@ -376,8 +385,10 @@ def salvar_saldo():
         try:
             aba = planilha.worksheet(nome_aba)
             registros_existentes = aba.get_all_records()
-            # Mapeia IDs existentes para não perdê-los se o item já existia
-            mapa_ids = {str(r.get('CODIGO', '')).strip().upper(): str(r.get('ID', '')).strip() for r in registros_existentes if r.get('CODIGO')}
+            mapa_ids = {
+                str(r.get('CODIGO', '')).strip().upper(): str(r.get('ID', '')).strip()
+                for r in registros_existentes if r.get('CODIGO')
+            }
             aba.clear()
         except gspread.exceptions.WorksheetNotFound:
             aba = planilha.add_worksheet(title=nome_aba, rows="1000", cols="4")
@@ -388,12 +399,11 @@ def salvar_saldo():
             linha_limpa = linha.strip()
             if not linha_limpa:
                 continue
-            
+
             partes = re.split(r'[\t\s]+', linha_limpa)
             if len(partes) >= 2:
                 codigo = partes[0].strip().upper()
                 saldo = partes[1].strip()
-                # Mantém o ID anterior se já existia, senão gera um novo ID curto
                 row_id = mapa_ids.get(codigo) or str(uuid.uuid4())[:8]
                 linhas_processadas.append([row_id, codigo, saldo, agora])
             elif len(partes) == 1:
@@ -408,7 +418,7 @@ def salvar_saldo():
         aba.update('A1', matriz_final)
 
         return jsonify({
-            "sucesso": True, 
+            "sucesso": True,
             "mensagem": f"Saldo de {len(linhas_processadas)} item(ns) gravado com ID na planilha {NOME_PLANILHA_SALDOS} (aba {nome_aba}) com sucesso!"
         })
 
@@ -464,7 +474,7 @@ def obter_saldo():
 @app.route('/excluir_saldo_salvo', methods=['POST'])
 def excluir_saldo_salvo():
     try:
-        dados = request.get_json()
+        dados = request.get_json() or {}
         data_mes_ano = dados.get('data')
         row_id = str(dados.get('id', '')).strip()
 
@@ -475,7 +485,7 @@ def excluir_saldo_salvo():
         gc = conectar_google_sheets()
         planilha = gc.open(NOME_PLANILHA_SALDOS)
         aba = planilha.worksheet(nome_aba)
-        
+
         linhas = aba.get_all_values()
         if not linhas or len(linhas) < 2:
             return jsonify({'sucesso': False, 'mensagem': 'Aba vazia.'}), 404
@@ -483,7 +493,7 @@ def excluir_saldo_salvo():
         linha_encontrada = -1
         for idx in range(1, len(linhas)):
             if str(linhas[idx][0]).strip() == row_id:
-                linha_encontrada = idx + 1 # Linha no Sheets (1-indexada)
+                linha_encontrada = idx + 1
                 break
 
         if linha_encontrada != -1:
@@ -496,13 +506,6 @@ def excluir_saldo_salvo():
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao excluir: {str(e)}'}), 500
 
 
-
-
-
-
-
-
-# --- ROTA PARA CONSULTAR SALDO DE UM ITEM ESPECÍFICO ---
 # --- ROTA PARA CONSULTAR SALDO DE UM ITEM ESPECÍFICO DINAMICAMENTE POR TIPO ---
 @app.route('/obter_saldo_item', methods=['GET'])
 def obter_saldo_item():
@@ -515,12 +518,8 @@ def obter_saldo_item():
         if not codigo_busca or not data_mes_ano:
             return jsonify({'sucesso': False, 'saldo': 0})
 
-        # Define qual planilha consultar com base no tipo do produto usando PLANILHAS_TIPOS
         tipo_norm = tipo_produto.lower()
-        if tipo_norm in PLANILHAS_TIPOS:
-            nome_planilha_alvo = PLANILHAS_TIPOS[tipo_norm]
-        else:
-            nome_planilha_alvo = NOME_PLANILHA_SALDOS
+        nome_planilha_alvo = PLANILHAS_TIPOS.get(tipo_norm, NOME_PLANILHA_SALDOS)
 
         gc = conectar_google_sheets()
         if not gc:
@@ -534,15 +533,9 @@ def obter_saldo_item():
 
             for linha in registros[1:]:
                 if len(linha) >= 3:
-                    cod_na_planilha = str(linha[1]).strip().upper()  # Coluna B = Código
+                    cod_na_planilha = str(linha[1]).strip().upper()
                     if cod_na_planilha == codigo_busca:
-                        # Limpa o saldo removendo o ponto de milhar (ex: "2.600" -> 2600)
-                        saldo_str = str(linha[2]).strip().replace('.', '').replace(',', '.')
-                        try:
-                            saldo_limpo = int(float(saldo_str))
-                        except ValueError:
-                            saldo_limpo = 0
-
+                        saldo_limpo = _converter_para_inteiro(linha[2])
                         return jsonify({
                             'sucesso': True,
                             'saldo': saldo_limpo
@@ -557,36 +550,30 @@ def obter_saldo_item():
         return jsonify({'sucesso': False, 'saldo': 0})
 
 
-
-
-
 # --- ROTA PARA EDITAR QUANTIDADE E RECALCULAR DIFERENÇA NA CONSULTA ---
 @app.route('/atualizar_quantidade_lote', methods=['POST'])
 def atualizar_quantidade_lote():
     try:
-        dados = request.get_json()
+        dados = request.get_json() or {}
         data_consulta = str(dados.get('data', '')).strip()
         row_id = str(dados.get('id', '')).strip()
-        nova_qtd = int(dados.get('quantidade', 0))
+        nova_qtd = _converter_para_inteiro(dados.get('quantidade', 0))
 
         gc = conectar_google_sheets()
         planilha = gc.open(NOME_PLANILHA)
         aba = planilha.worksheet(data_consulta)
         linhas = aba.get_all_values()
 
-        # Procura a linha pelo ID (coluna A / índice 0)
         for idx, linha in enumerate(linhas[1:], start=2):
             if len(linha) > 0 and str(linha[0]).strip() == row_id:
-                # Coluna D (índice 3) é o Saldo Estoque
-                saldo_estoque = int(linha[3]) if linha[3].isdigit() else 0
+                saldo_estoque = _converter_para_inteiro(linha[3] if len(linha) > 3 else 0)
                 nova_diferenca = nova_qtd - saldo_estoque
 
-                # Atualiza no Sheets: Coluna E (Quantidade Contada) e Coluna F (Diferença)
                 aba.update(f'E{idx}', [[nova_qtd]])
                 aba.update(f'F{idx}', [[nova_diferenca]])
 
                 return jsonify({
-                    'sucesso': True, 
+                    'sucesso': True,
                     'mensagem': 'Quantidade atualizada e diferença recalculada com sucesso!',
                     'nova_diferenca': nova_diferenca
                 })
@@ -596,42 +583,36 @@ def atualizar_quantidade_lote():
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao atualizar: {str(e)}'})
 
 
-
-
-
-
 @app.route('/produtos_semi_acabados_faltam', methods=['GET'])
 def produtos_semi_acabados_faltam():
     try:
         mes = request.args.get('mes', '').strip()
         ano = request.args.get('ano', '').strip()
-        
+
         if not mes or not ano:
             return jsonify({'sucesso': False, 'mensagem': 'Mês e ano são obrigatórios.'}), 400
-            
-        nome_aba_mes = f"{int(mes):02d}/{ano}"             # Exemplo: "10/2026"
-        nome_aba_saldo = f"SALDO_{int(mes):02d}_{ano}"     # Exemplo: "SALDO_10_2026"
-        
+
+        nome_aba_mes = f"{int(mes):02d}/{ano}"
+        nome_aba_saldo = f"SALDO_{int(mes):02d}_{ano}"
+
         gc = conectar_google_sheets()
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
-            
-        planilha_semi = gc.open(NOME_PLANILHA_SALDOS) # 'contagem_semi_acabado'
 
-        # 1. Carrega o dicionário de saldos da aba SALDO_MM_YYYY (Coluna B = Código, Coluna C = Saldo)
+        planilha_semi = gc.open(NOME_PLANILHA_SALDOS)
+
         saldos_dict = {}
         try:
             aba_saldo = planilha_semi.worksheet(nome_aba_saldo)
             registros_saldo = aba_saldo.get_all_values()
-            for linha in registros_saldo[1:]:  # Pula o cabeçalho [ID, CODIGO, SALDO, ...]
+            for linha in registros_saldo[1:]:
                 if len(linha) >= 3:
-                    cod = str(linha[1]).strip().upper()  # Índice 1 = Coluna B (Código)
-                    sld = str(linha[2]).strip()          # Índice 2 = Coluna C (Saldo)
+                    cod = str(linha[1]).strip().upper()
+                    sld = str(linha[2]).strip()
                     saldos_dict[cod] = sld
         except Exception as e:
             print(f"[AVISO] Aba de saldo {nome_aba_saldo} não encontrada em {NOME_PLANILHA_SALDOS}: {e}")
 
-        # 2. Pega os códigos salvos na aba do mês (ex: 10/2026) da planilha 'contagem_semi_acabado'
         codigos_salvos_semi = []
         try:
             aba_semi_mes = planilha_semi.worksheet(nome_aba_mes)
@@ -647,10 +628,9 @@ def produtos_semi_acabados_faltam():
         if not codigos_salvos_semi:
             return jsonify({'sucesso': True, 'itens': []})
 
-        # 3. Pega os códigos que JÁ FORAM CONTADOS na planilha principal ('todos_produtos_contagem')
         codigos_ja_contados = set()
         try:
-            planilha_principal = gc.open(NOME_PLANILHA) # 'todos_produtos_contagem'
+            planilha_principal = gc.open(NOME_PLANILHA)
             aba_principal_mes = planilha_principal.worksheet(nome_aba_mes)
             registros_principal = aba_principal_mes.get_all_records()
             for reg in registros_principal:
@@ -660,7 +640,6 @@ def produtos_semi_acabados_faltam():
         except Exception as e:
             print(f"[AVISO] Aba {nome_aba_mes} ainda não criada na planilha principal: {e}")
 
-        # 4. Filtra: traz o saldo correto para os produtos que ainda NÃO foram contados
         produtos_pendentes = []
         for cod in codigos_salvos_semi:
             if cod not in codigos_ja_contados:
@@ -670,22 +649,19 @@ def produtos_semi_acabados_faltam():
                     "descricao": "Semiacabado Pendente",
                     "saldo": saldo_item
                 })
-                
+
         return jsonify({'sucesso': True, 'itens': produtos_pendentes})
-        
+
     except Exception as e:
         print(f"Erro em produtos_semi_acabados_faltam: {e}")
         return jsonify({'sucesso': False, 'mensagem': str(e)}), 500
 
 
-
-
-
 # --- ROTA PARA SALVAR CÓDIGOS PARA CONTAGEM NA PLANILHA contagem_semi_acabado ---
 @app.route('/salvar_codigos_contar_semi', methods=['POST'])
 def salvar_codigos_contar_semi():
-    dados = request.json
-    data_mes_ano = dados.get('data')  # Ex: "10/2026"
+    dados = request.json or {}
+    data_mes_ano = dados.get('data')
     codigos = dados.get('codigos', [])
 
     if not data_mes_ano or not codigos:
@@ -696,17 +672,14 @@ def salvar_codigos_contar_semi():
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
 
-        # Abre ESPECIFICAMENTE a planilha contagem_semi_acabado
-        planilha = gc.open(NOME_PLANILHA_SALDOS) # NOME_PLANILHA_SALDOS = 'contagem_semi_acabado'
+        planilha = gc.open(NOME_PLANILHA_SALDOS)
 
-        # Procura ou cria a aba com o nome do mês e ano (Ex: "10/2026")
         try:
             aba = planilha.worksheet(data_mes_ano)
         except gspread.exceptions.WorksheetNotFound:
             aba = planilha.add_worksheet(title=data_mes_ano, rows="1000", cols="8")
             aba.append_row(["ID", "Data", "Código", "Saldo Estoque", "Quantidade Contada", "Diferença", "Tipo", "Inventario Feito"])
 
-        # Mapeia códigos já existentes na aba para evitar duplicados
         registros_existentes = aba.get_all_records()
         codigos_existentes = set()
         for reg in registros_existentes:
@@ -719,30 +692,29 @@ def salvar_codigos_contar_semi():
             cod_limpo = str(cod).strip().upper()
             if not cod_limpo or cod_limpo in codigos_existentes:
                 continue
-            
+
             row_id = str(uuid.uuid4())[:8]
-            # Adiciona linha padrão para contagem de semi-acabado
             linhas_adicionar.append([
                 row_id,
                 data_mes_ano,
                 cod_limpo,
-                0,             # Saldo Estoque padrão
-                0,             # Quantidade Contada inicial
-                0,             # Diferença
-                'Semiacabado', # Tipo
-                'Não'          # Inventario Feito
+                0,
+                0,
+                0,
+                'Semiacabado',
+                'Não'
             ])
             codigos_existentes.add(cod_limpo)
 
         if linhas_adicionar:
             aba.append_rows(linhas_adicionar)
             return jsonify({
-                'sucesso': True, 
+                'sucesso': True,
                 'mensagem': f'{len(linhas_adicionar)} código(s) salvo(s) com sucesso na aba {data_mes_ano} da planilha contagem_semi_acabado!'
             })
         else:
             return jsonify({
-                'sucesso': True, 
+                'sucesso': True,
                 'mensagem': 'Nenhum código novo para adicionar (já existem ou vazios).'
             })
 
@@ -751,15 +723,11 @@ def salvar_codigos_contar_semi():
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao salvar: {str(e)}'}), 500
 
 
-
-
-
-
 # --- ROTA PARA SALVAR CÓDIGOS DE ACESSÓRIOS NA ABA DO MÊS ---
 @app.route('/salvar_codigos_contar_acessorios', methods=['POST'])
 def salvar_codigos_contar_acessorios():
-    dados = request.json
-    data_mes_ano = dados.get('data')  # Ex: "10/2026"
+    dados = request.json or {}
+    data_mes_ano = dados.get('data')
     codigos = dados.get('codigos', [])
 
     if not data_mes_ano or not codigos:
@@ -790,7 +758,7 @@ def salvar_codigos_contar_acessorios():
             cod_limpo = str(cod).strip().upper()
             if not cod_limpo or cod_limpo in codigos_existentes:
                 continue
-            
+
             row_id = str(uuid.uuid4())[:8]
             linhas_adicionar.append([
                 row_id,
@@ -807,12 +775,12 @@ def salvar_codigos_contar_acessorios():
         if linhas_adicionar:
             aba.append_rows(linhas_adicionar)
             return jsonify({
-                'sucesso': True, 
+                'sucesso': True,
                 'mensagem': f'{len(linhas_adicionar)} código(s) de acessórios salvo(s) com sucesso na aba {data_mes_ano}!'
             })
         else:
             return jsonify({
-                'sucesso': True, 
+                'sucesso': True,
                 'mensagem': 'Nenhum código novo para adicionar (já existem ou vazios).'
             })
 
@@ -825,8 +793,8 @@ def salvar_codigos_contar_acessorios():
 @app.route('/salvar_saldo_acessorios', methods=['POST'])
 def salvar_saldo_acessorios():
     try:
-        dados = request.json
-        data_mes_ano = dados.get('data')  # Ex: "10/2026"
+        dados = request.json or {}
+        data_mes_ano = dados.get('data')
         texto_colado = dados.get('texto', '')
 
         if not data_mes_ano or not texto_colado:
@@ -841,7 +809,10 @@ def salvar_saldo_acessorios():
         try:
             aba = planilha.worksheet(nome_aba)
             registros_existentes = aba.get_all_records()
-            mapa_ids = {str(r.get('CODIGO', '')).strip().upper(): str(r.get('ID', '')).strip() for r in registros_existentes if r.get('CODIGO')}
+            mapa_ids = {
+                str(r.get('CODIGO', '')).strip().upper(): str(r.get('ID', '')).strip()
+                for r in registros_existentes if r.get('CODIGO')
+            }
             aba.clear()
         except gspread.exceptions.WorksheetNotFound:
             aba = planilha.add_worksheet(title=nome_aba, rows="1000", cols="4")
@@ -852,7 +823,7 @@ def salvar_saldo_acessorios():
             linha_limpa = linha.strip()
             if not linha_limpa:
                 continue
-            
+
             partes = re.split(r'[\t\s]+', linha_limpa)
             if len(partes) >= 2:
                 codigo = partes[0].strip().upper()
@@ -871,7 +842,7 @@ def salvar_saldo_acessorios():
         aba.update('A1', matriz_final)
 
         return jsonify({
-            "sucesso": True, 
+            "sucesso": True,
             "mensagem": f"Saldo de {len(linhas_processadas)} acessório(s) gravado com sucesso!"
         })
 
@@ -893,15 +864,15 @@ def obter_saldo_acessorios():
         try:
             aba = planilha.worksheet(nome_aba)
             registros = aba.get_all_values()
-            
+
             if len(registros) > 1:
                 linhas_texto = []
                 ultima_atualizacao = registros[1][3] if len(registros[1]) >= 4 else ''
-                
+
                 for r in registros[1:]:
                     if len(r) >= 3:
                         linhas_texto.append(f"{r[0]}\t{r[1]}\t{r[2]}")
-                
+
                 return jsonify({
                     "sucesso": True,
                     "texto": "\n".join(linhas_texto),
@@ -921,20 +892,19 @@ def produtos_acessorios_faltam():
     try:
         mes = request.args.get('mes', '').strip()
         ano = request.args.get('ano', '').strip()
-        
+
         if not mes or not ano:
             return jsonify({'sucesso': False, 'mensagem': 'Mês e ano são obrigatórios.'}), 400
-            
+
         nome_aba_mes = f"{int(mes):02d}/{ano}"
         nome_aba_saldo = f"SALDO_{int(mes):02d}_{ano}"
-        
+
         gc = conectar_google_sheets()
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
-            
+
         planilha_acessorios = gc.open(NOME_PLANILHA_ACESSORIOS)
 
-        # 1. Carrega saldos da aba SALDO_MM_YYYY
         saldos_dict = {}
         try:
             aba_saldo = planilha_acessorios.worksheet(nome_aba_saldo)
@@ -947,7 +917,6 @@ def produtos_acessorios_faltam():
         except Exception:
             pass
 
-        # 2. Pega códigos salvos na aba do mês na planilha de acessórios
         codigos_salvos = []
         try:
             aba_mes = planilha_acessorios.worksheet(nome_aba_mes)
@@ -962,7 +931,6 @@ def produtos_acessorios_faltam():
         if not codigos_salvos:
             return jsonify({'sucesso': True, 'itens': []})
 
-        # 3. Verifica quais já foram contados na planilha principal (filtrando apenas por "Acessório Primário")
         codigos_ja_contados = set()
         try:
             planilha_principal = gc.open(NOME_PLANILHA)
@@ -977,7 +945,6 @@ def produtos_acessorios_faltam():
         except Exception:
             pass
 
-        # 4. Filtra os pendentes
         produtos_pendentes = []
         for cod in codigos_salvos:
             if cod not in codigos_ja_contados:
@@ -987,9 +954,9 @@ def produtos_acessorios_faltam():
                     "descricao": "Acessório Primário Pendente",
                     "saldo": saldo_item
                 })
-                
+
         return jsonify({'sucesso': True, 'itens': produtos_pendentes})
-        
+
     except Exception as e:
         print(f"Erro em produtos_acessorios_faltam: {e}")
         return jsonify({'sucesso': False, 'mensagem': str(e)}), 500
@@ -999,7 +966,7 @@ def produtos_acessorios_faltam():
 @app.route('/excluir_saldo_acessorios', methods=['POST'])
 def excluir_saldo_acessorios():
     try:
-        dados = request.get_json()
+        dados = request.get_json() or {}
         data_mes_ano = dados.get('data')
         row_id = str(dados.get('id', '')).strip()
 
@@ -1010,7 +977,7 @@ def excluir_saldo_acessorios():
         gc = conectar_google_sheets()
         planilha = gc.open(NOME_PLANILHA_ACESSORIOS)
         aba = planilha.worksheet(nome_aba)
-        
+
         linhas = aba.get_all_values()
         if not linhas or len(linhas) < 2:
             return jsonify({'sucesso': False, 'mensagem': 'Aba vazia.'}), 404
@@ -1031,9 +998,6 @@ def excluir_saldo_acessorios():
         return jsonify({'sucesso': False, 'mensagem': f'Erro: {str(e)}'}), 500
 
 
-
-
-
 @app.route('/metricas_acessorios', methods=['GET'])
 def metricas_acessorios():
     try:
@@ -1049,27 +1013,7 @@ def metricas_acessorios():
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
 
-        def para_int(valor):
-            if valor is None or valor == "":
-                return 0
-            if isinstance(valor, (int, float)):
-                return int(valor)
-            texto = str(valor).strip()
-            if '.' in texto and ',' in texto:
-                texto = texto.replace('.', '').replace(',', '.')
-            elif '.' in texto:
-                partes = texto.split('.')
-                if len(partes[-1]) == 3 and all(p.lstrip('-').isdigit() for p in partes):
-                    texto = texto.replace('.', '')
-            elif ',' in texto:
-                texto = texto.replace(',', '.')
-            try:
-                return int(float(texto))
-            except ValueError:
-                return 0
-
-        # 1. Busca os itens já contados na planilha principal (todos_produtos_contagem)
-        contados_map = {}  # codigo -> {qtd, dif}
+        contados_map = {}
         try:
             planilha_principal = gc.open(NOME_PLANILHA)
             aba_principal = planilha_principal.worksheet(nome_aba_mes)
@@ -1081,14 +1025,13 @@ def metricas_acessorios():
                     cod = str(reg.get('Código', '')).strip().upper()
                     if not cod:
                         continue
-                    saldo = para_int(reg.get('Saldo Estoque', 0))
-                    qtd = para_int(reg.get('Quantidade Contada', reg.get('Quantidade', 0)))
+                    saldo = _converter_para_inteiro(reg.get('Saldo Estoque', 0))
+                    qtd = _converter_para_inteiro(reg.get('Quantidade Contada', reg.get('Quantidade', 0)))
                     dif = qtd - saldo
                     contados_map[cod] = {'qtd': qtd, 'dif': dif}
         except Exception:
             pass
 
-        # 2. Busca a lista planejada de acessórios na planilha Acessórios_Primários
         codigos_planejados = []
         try:
             planilha_acessorios = gc.open(NOME_PLANILHA_ACESSORIOS)
@@ -1101,17 +1044,14 @@ def metricas_acessorios():
         except Exception:
             pass
 
-        # Cálculos do Bloco 1: Acurácia por SKU
         qtd_contados_sku = len(contados_map)
         qtd_corretos_sku = sum(1 for item in contados_map.values() if item['dif'] == 0)
         acuracia_sku = round((qtd_corretos_sku / qtd_contados_sku) * 100, 2) if qtd_contados_sku > 0 else 0.0
 
-        # Cálculos do Bloco 2: Índice de Divergência Líquida
         volume_contado = sum(item['qtd'] for item in contados_map.values())
         soma_diferenca = sum(item['dif'] for item in contados_map.values())
         indice_divergencia = round((soma_diferenca / volume_contado) * 100, 2) if volume_contado > 0 else 0.0
 
-        # Cálculos do Bloco 3: Eficiência de Contagem
         falta_contar = sum(1 for cod in codigos_planejados if cod not in contados_map)
         total_universo = qtd_contados_sku + falta_contar
         eficiencia = round((qtd_contados_sku / total_universo) * 100, 2) if total_universo > 0 else 0.0
@@ -1155,26 +1095,6 @@ def metricas_semi_acabado():
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
 
-        def para_int(valor):
-            if valor is None or valor == "":
-                return 0
-            if isinstance(valor, (int, float)):
-                return int(valor)
-            texto = str(valor).strip()
-            if '.' in texto and ',' in texto:
-                texto = texto.replace('.', '').replace(',', '.')
-            elif '.' in texto:
-                partes = texto.split('.')
-                if len(partes[-1]) == 3 and all(p.lstrip('-').isdigit() for p in partes):
-                    texto = texto.replace('.', '')
-            elif ',' in texto:
-                texto = texto.replace(',', '.')
-            try:
-                return int(float(texto))
-            except ValueError:
-                return 0
-
-        # 1. Puxa direto da planilha todos_produtos_contagem (aba MM/YYYY) onde Tipo == Semiacabado
         itens_semi = []
         codigos_contados_set = set()
         try:
@@ -1186,8 +1106,8 @@ def metricas_semi_acabado():
                 tipo_norm = str(reg.get('Tipo', '')).strip().lower()
                 if tipo_norm in ('semiacabado', 'semi-acabado', 'semi acabado'):
                     cod = str(reg.get('Código', '')).strip().upper()
-                    saldo = para_int(reg.get('Saldo Estoque', reg.get('Saldo', 0)))
-                    qtd = para_int(reg.get('Quantidade Contada', reg.get('Quantidade', 0)))
+                    saldo = _converter_para_inteiro(reg.get('Saldo Estoque', reg.get('Saldo', 0)))
+                    qtd = _converter_para_inteiro(reg.get('Quantidade Contada', reg.get('Quantidade', 0)))
                     dif = qtd - saldo
                     itens_semi.append({'codigo': cod, 'qtd': qtd, 'dif': dif})
                     if cod:
@@ -1195,7 +1115,6 @@ def metricas_semi_acabado():
         except Exception as e:
             print(f"[AVISO] Erro ao ler {nome_aba_mes} em {NOME_PLANILHA}: {e}")
 
-        # 2. Busca pendências cadastradas na planilha contagem_semi_acabado (aba MM/YYYY)
         codigos_planejados = []
         try:
             planilha_semi = gc.open(NOME_PLANILHA_SALDOS)
@@ -1208,17 +1127,14 @@ def metricas_semi_acabado():
         except Exception:
             pass
 
-        # Card 1: Acurácia por SKU
         qtd_contados_sku = len(itens_semi)
         qtd_corretos_sku = sum(1 for item in itens_semi if item['dif'] == 0)
         acuracia_sku = round((qtd_corretos_sku / qtd_contados_sku) * 100, 2) if qtd_contados_sku > 0 else 0.0
 
-        # Card 2: Índice de Divergência Líquida
         volume_contado = sum(item['qtd'] for item in itens_semi)
         soma_diferenca = sum(item['dif'] for item in itens_semi)
         indice_divergencia = round((soma_diferenca / volume_contado) * 100, 2) if volume_contado > 0 else 0.0
 
-        # Card 3: Eficiência de Contagem
         falta_contar = sum(1 for cod in codigos_planejados if cod not in codigos_contados_set)
         total_universo = qtd_contados_sku + falta_contar
         eficiencia = round((qtd_contados_sku / total_universo) * 100, 2) if total_universo > 0 else 0.0
@@ -1245,47 +1161,6 @@ def metricas_semi_acabado():
     except Exception as e:
         print(f"Erro em metricas_semi_acabado: {e}")
         return jsonify({'sucesso': False, 'mensagem': str(e)}), 500
-
-
-
-
-
-
-def _converter_float_br(valor):
-    if valor is None or valor == "":
-        return 0.0
-    if isinstance(valor, (int, float)):
-        return float(valor)
-    texto = str(valor).strip().replace('%', '')
-    if '.' in texto and ',' in texto:
-        texto = texto.replace('.', '').replace(',', '.')
-    elif '.' in texto:
-        partes = texto.split('.')
-        if len(partes[-1]) == 3 and all(p.lstrip('-').isdigit() for p in partes):
-            texto = texto.replace('.', '')
-    elif ',' in texto:
-        texto = texto.replace(',', '.')
-    try:
-        return float(texto)
-    except ValueError:
-        return 0.0
-
-def _abrir_aba_mes_flexivel(gc, nome_planilha, mes, ano):
-    mes_int = int(mes)
-    ano_int = int(ano)
-    candidatos = [
-        f"{mes_int:02d}/{ano_int}",
-        f"SALDO_{mes_int:02d}_{ano_int}",
-    ]
-    planilha = gc.open(nome_planilha)
-    for nome_aba in candidatos:
-        try:
-            return planilha.worksheet(nome_aba)
-        except gspread.exceptions.WorksheetNotFound:
-            continue
-    raise gspread.exceptions.WorksheetNotFound(f"Nenhuma aba encontrada ({candidatos}) em {nome_planilha}")
-
-
 
 
 def _calcular_percentuais_tipo(gc, mes, ano, tipo_alvo, falta_contar_manual=None):
@@ -1322,7 +1197,6 @@ def _calcular_percentuais_tipo(gc, mes, ano, tipo_alvo, falta_contar_manual=None
     soma_diferenca = sum(item['dif'] for item in itens)
     indice_divergencia = round((soma_diferenca / volume_contado) * 100, 2) if volume_contado > 0 else 0.0
 
-    # Quantidade manual só é permitida para Semiacabado; os demais tipos calculam automaticamente
     if eh_semi and falta_contar_manual is not None and str(falta_contar_manual).strip() != "":
         falta_contar = max(0.0, _converter_float_br(falta_contar_manual))
     else:
@@ -1352,6 +1226,7 @@ def _calcular_percentuais_tipo(gc, mes, ano, tipo_alvo, falta_contar_manual=None
         'Indice_Divergencia_Liquida': indice_divergencia,
         'Eficiencia_Contagem': eficiencia
     }
+
 
 def _garantir_aba_eficiencia(gc):
     planilha_ef = gc.open('eficiencia')
@@ -1412,7 +1287,6 @@ def _gravar_linha_eficiencia(gc, ano_int, mes_int, tipo_limpo, acuracia_val, div
 
 
 def _gravar_lote_eficiencia(gc, ano_int, mes_int, itens_percentuais):
-    """Grava/atualiza vários tipos em uma única operação de lote no Google Sheets."""
     aba_ef, linhas = _garantir_aba_eficiencia(gc)
 
     mapa_linhas = {}
@@ -1483,26 +1357,7 @@ def sincronizar_eficiencia_todos_tipos():
         if not gc:
             return jsonify({'sucesso': False, 'mensagem': 'Erro de conexão com o Google Sheets.'}), 500
 
-        # Lista dos tipos que serão salvos na planilha "eficiencia" (altere aqui no futuro se precisar)
-        tipos_eficiencia_ativos = [
-            "Semiacabado",
-            "Subproduto",
-            "Acessório Primário",
-            "Acessório Almoxarifado",
-        ]
-        tipos_permitidos_lower = {t.strip().lower() for t in tipos_eficiencia_ativos}
-
-        tipos_padrao = [
-            "Produto Acabado",
-            "Acessório Primário",
-            "Acessório Almoxarifado",
-            "Folha de Porta Madeira",
-            "Perfil",
-            "Vidro Temperado",
-            "Vidros",
-            "Semiacabado",
-            "Subproduto",
-        ]
+        tipos_permitidos_lower = {t.strip().lower() for t in TIPOS_EFICIENCIA_ATIVOS}
 
         registros_mes = []
         try:
@@ -1511,9 +1366,8 @@ def sincronizar_eficiencia_todos_tipos():
         except Exception:
             registros_mes = []
 
-        # Agrupa os registros do mês em memória para evitar abrir a planilha várias vezes
         grupos_por_tipo = {}
-        tipos_encontrados = set(tipos_padrao)
+        tipos_encontrados = set(TIPOS_EFICIENCIA_ATIVOS)
 
         for reg in registros_mes:
             t_raw = str(reg.get('Tipo', '')).strip()
@@ -1534,19 +1388,16 @@ def sincronizar_eficiencia_todos_tipos():
                 'dif': dif
             })
 
-        # Filtra apenas os tipos permitidos na lista acima
         tipos_filtrados = sorted(
             t for t in tipos_encontrados
             if t.strip().lower() in tipos_permitidos_lower
         )
 
-        # Mapeia códigos já contados por tipo
         codigos_contados_por_tipo = {
             t_chave: {it['codigo'] for it in itens_l if it.get('codigo')}
             for t_chave, itens_l in grupos_por_tipo.items()
         }
 
-        # Lê códigos planejados por tipo (uma leitura por planilha de referência)
         planejados_por_tipo = {}
 
         def _carregar_codigos_planilha(nome_planilha_ref, chave_destino):
@@ -1568,7 +1419,6 @@ def sincronizar_eficiencia_todos_tipos():
                         if cod not in lista_t:
                             lista_t.append(cod)
 
-                # Se a planilha de referência não tiver coluna "Tipo", associa ao tipo de destino
                 if not tem_coluna_tipo and chave_destino:
                     lista_fb = planejados_por_tipo.setdefault(chave_destino, [])
                     for reg in registros_ref:
@@ -1580,13 +1430,7 @@ def sincronizar_eficiencia_todos_tipos():
 
         _carregar_codigos_planilha(NOME_PLANILHA_SALDOS, 'semiacabado')
 
-        planilhas_unicas = {}
         for chave_t, nome_p in PLANILHAS_TIPOS.items():
-            if chave_t == 'expedição':
-                continue
-            planilhas_unicas[chave_t] = nome_p
-
-        for chave_t, nome_p in planilhas_unicas.items():
             _carregar_codigos_planilha(nome_p, chave_t)
 
         itens_calculados = []
@@ -1676,7 +1520,6 @@ def salvar_eficiencia():
     except Exception as e:
         print(f"Erro em salvar_eficiencia: {e}")
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao enviar para a planilha eficiencia: {str(e)}'}), 500
-
 
 
 @app.route('/produtos_tipo_faltam', methods=['GET'])
@@ -1779,8 +1622,8 @@ def metricas_tipo():
                     cod = str(reg.get('Código', '')).strip().upper()
                     if not cod:
                         continue
-                    saldo = int(_converter_float_br(reg.get('Saldo Estoque', reg.get('Saldo', 0))))
-                    qtd = int(_converter_float_br(reg.get('Quantidade Contada', reg.get('Quantidade', 0))))
+                    saldo = _converter_para_inteiro(reg.get('Saldo Estoque', reg.get('Saldo', 0)))
+                    qtd = _converter_para_inteiro(reg.get('Quantidade Contada', reg.get('Quantidade', 0)))
                     dif = qtd - saldo
                     contados_map[cod] = {'qtd': qtd, 'dif': dif}
         except Exception:
@@ -1830,7 +1673,6 @@ def metricas_tipo():
     except Exception as e:
         print(f"Erro em metricas_tipo: {e}")
         return jsonify({'sucesso': False, 'mensagem': str(e)}), 500
-
 
 
 @app.route('/salvar_saldo_tipo', methods=['POST'])
@@ -1945,11 +1787,6 @@ def salvar_codigos_contar_tipo():
     except Exception as e:
         print(f"Erro em salvar_codigos_contar_tipo: {e}")
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao salvar: {str(e)}'}), 500
-
-
-
-
-
 
 
 if __name__ == '__main__':
