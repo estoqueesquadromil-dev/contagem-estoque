@@ -247,6 +247,16 @@
           <span id="infoItensSelecionados" class="text-muted small">0 itens selecionados</span>
         </div>
 
+        <div id="resumoUsuariosConsulta" class="card bg-light border p-3 mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold text-dark"><i class="bi bi-people"></i> Contagem por Usuário (conforme filtro)</span>
+            <span id="totalItensFiltroConsulta" class="badge bg-primary">0 itens</span>
+          </div>
+          <div id="listaUsuariosConsulta" class="d-flex flex-wrap gap-2">
+            <span class="text-muted small">Nenhum registro carregado.</span>
+          </div>
+        </div>
+
         <div class="table-responsive">
           <table class="table table-bordered table-striped align-middle">
             <thead class="table-dark">
@@ -258,6 +268,7 @@
                 <th>Quantidade Contada</th>
                 <th>Diferença</th>
                 <th>Tipo</th>
+                <th>Usuário</th>
                 <th>Inventario Feito</th>
                 <th>Ação</th>
               </tr>
@@ -269,6 +280,7 @@
         </div>
       </div>
     </section>
+    
 
 <!-- PAINEL SEMI_ACABADO: PRODUTOS POR CONTAR -->
     <section id="sec-semi-acabado" class="page-section">
@@ -1149,12 +1161,13 @@
       if (data.sucesso) consultarMovimentacao();
     }
 
-    function renderizarTabelaConsulta(itens) {
+function renderizarTabelaConsulta(itens) {
       const corpo = document.getElementById('corpoTabelaConsulta');
       corpo.innerHTML = '';
+      renderizarResumoUsuariosConsulta(itens);
 
       if (itens.length === 0) {
-        corpo.innerHTML = `<tr><td colspan="9" class="text-center text-muted">Nenhum registo encontrado.</td></tr>`;
+        corpo.innerHTML = `<tr><td colspan="10" class="text-center text-muted">Nenhum registo encontrado.</td></tr>`;
         atualizarContador();
         return;
       }
@@ -1172,6 +1185,8 @@
           difTexto = `+${item.Diferenca}`;
         }
 
+        const usuarioExibicao = item.Usuario || 'Sem usuário';
+
         tr.innerHTML = `
           <td><input type="checkbox" class="check-item" value="${item.ID}" onchange="atualizarContador()"></td>
           <td>${item.Data}</td>
@@ -1180,6 +1195,7 @@
           <td id="qtd-container-${item.ID}"><strong>${item.Quantidade}</strong></td>
           <td><span id="dif-${item.ID}" class="${corDifClass}">${difTexto}</span></td>
           <td>${item.Tipo}</td>
+          <td><span class="badge bg-light text-dark border">${usuarioExibicao}</span></td>
           <td><span class="badge ${item['Inventario Feito'] === 'Sim' ? 'bg-success' : 'bg-secondary'}">${item['Inventario Feito']}</span></td>
           <td>
             <div class="d-flex gap-1">
@@ -1193,6 +1209,50 @@
       atualizarContador();
     }
 
+
+
+
+    function renderizarResumoUsuariosConsulta(itens) {
+      const container = document.getElementById('listaUsuariosConsulta');
+      const badgeTotal = document.getElementById('totalItensFiltroConsulta');
+      if (!container) return;
+
+      const totalItens = itens.length;
+      if (badgeTotal) {
+        badgeTotal.textContent = `${totalItens} ${totalItens === 1 ? 'item' : 'itens'}`;
+      }
+
+      if (!totalItens) {
+        container.innerHTML = '<span class="text-muted small">Nenhum item para o filtro selecionado.</span>';
+        return;
+      }
+
+      const mapaUsuarios = new Map();
+      itens.forEach(item => {
+        const usr = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const qtd = Number(item.Quantidade ?? 0);
+        const atual = mapaUsuarios.get(usr) || { itens: 0, quantidade: 0 };
+        atual.itens += 1;
+        atual.quantidade += qtd;
+        mapaUsuarios.set(usr, atual);
+      });
+
+      const ordenados = Array.from(mapaUsuarios.entries()).sort((a, b) => b[1].itens - a[1].itens);
+
+      container.innerHTML = ordenados.map(([usr, stats]) => `
+        <div class="border rounded bg-white px-3 py-2 shadow-sm">
+          <div class="fw-bold text-dark"><i class="bi bi-person-check text-primary"></i> ${usr}</div>
+          <div class="small text-muted">
+            Itens contados: <strong class="text-dark">${stats.itens}</strong>
+            <span class="mx-1">|</span>
+            Qtd total: <strong class="text-success">${stats.quantidade}</strong>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    
+    
     function habilitarEdicaoConsulta(dataMov, id, qtdAtual) {
       const container = document.getElementById(`qtd-container-${id}`);
       const btnEdit = document.getElementById(`btn-edit-${id}`);
