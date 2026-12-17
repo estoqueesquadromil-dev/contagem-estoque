@@ -537,6 +537,7 @@
           <div class="col-md-3">
             <label for="mes-acessorios" class="form-label fw-semibold">Mês:</label>
             <select id="mes-acessorios" class="form-select" onchange="carregarAcessoriosFaltaContar()">
+              <option value="" selected></option>
               <option value="1">01 - Janeiro</option><option value="2">02 - Fevereiro</option><option value="3">03 - Março</option>
               <option value="4">04 - Abril</option><option value="5">05 - Maio</option><option value="6">06 - Junho</option>
               <option value="7">07 - Julho</option><option value="8">08 - Agosto</option><option value="9">09 - Setembro</option>
@@ -545,8 +546,9 @@
           </div>
           <div class="col-md-2">
             <label for="ano-acessorios" class="form-label fw-semibold">Ano:</label>
-            <input type="number" id="ano-acessorios" class="form-control" value="2026" onchange="carregarAcessoriosFaltaContar()">
+            <input type="number" id="ano-acessorios" class="form-control" value="" placeholder="Ex: 2026" onchange="carregarAcessoriosFaltaContar()">
           </div>
+
           <div class="col-md-3">
             <button class="btn btn-secondary fw-bold w-100" onclick="carregarAcessoriosFaltaContar()">Filtrar Pendentes</button>
           </div>
@@ -1700,8 +1702,15 @@ function renderizarTabelaConsulta(itens) {
       const secAcessorios = document.getElementById('sec-acessorios');
       if (secAcessorios) secAcessorios.classList.add('active');
       if (elem) elem.classList.add('active');
+
+      const elMes = document.getElementById('mes-acessorios');
+      const elAno = document.getElementById('ano-acessorios');
+      if (elMes) elMes.value = '';
+      if (elAno) elAno.value = '';
+
       carregarAcessoriosFaltaContar();
     }
+
 
     async function salvarCodigosAcessorios() {
       const txt = document.getElementById('txtCodigosContarAcessorios').value.trim();
@@ -1765,9 +1774,11 @@ function renderizarTabelaConsulta(itens) {
     }
 
     async function carregarAcessoriosFaltaContar() {
-      carregarMetricasAcessorios();
       const mes = document.getElementById('mes-acessorios').value;
       const ano = document.getElementById('ano-acessorios').value;
+      if (!mes || !ano) return;
+
+      carregarMetricasAcessorios();
       const dataFormatada = `${mes.padStart(2, '0')}/${ano}`;
       const tbodyFalta = document.querySelector('#tabela-acessorios-faltam tbody');
       const tbodySaldos = document.querySelector('#tabela-saldos-acessorios tbody');
@@ -1833,6 +1844,7 @@ function renderizarTabelaConsulta(itens) {
       }
     }
 
+
     async function excluirSaldoAcessorios(rowId) {
       if (!confirm('Deseja remover este saldo salvo?')) return;
       const mes = document.getElementById('mes-acessorios').value;
@@ -1887,9 +1899,11 @@ function renderizarTabelaConsulta(itens) {
     }
 
     // MÉTRICAS E EFICIÊNCIA
+    // MÉTRICAS E EFICIÊNCIA
     async function carregarMetricasAcessorios() {
       const mes = document.getElementById('mes-acessorios').value;
       const ano = document.getElementById('ano-acessorios').value;
+      if (!mes || !ano) return;
       const formatarPct = (val) => `${Number(val || 0).toFixed(2).replace('.', ',')}%`;
 
       try {
@@ -1920,6 +1934,7 @@ function renderizarTabelaConsulta(itens) {
         console.error('Erro ao carregar métricas de acessórios:', e);
       }
     }
+
 
     async function carregarMetricasSemiAcabado() {
       const mes = document.getElementById('mes-semi').value;
