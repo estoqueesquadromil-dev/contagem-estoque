@@ -1875,6 +1875,34 @@ def criar_usuario():
 
 
 
+@app.route('/verificar_item_contado_mes', methods=['GET'])
+def verificar_item_contado_mes():
+    codigo = str(request.args.get('codigo', '')).strip().upper()
+    data_mes_ano = str(request.args.get('data', '')).strip()
+
+    if not codigo or not data_mes_ano:
+        return jsonify({'sucesso': True, 'ja_contado': False})
+
+    try:
+        gc = conectar_google_sheets()
+        if not gc:
+            return jsonify({'sucesso': True, 'ja_contado': False})
+
+        planilha = gc.open(NOME_PLANILHA)
+        aba = planilha.worksheet(data_mes_ano)
+        for reg in aba.get_all_records():
+            if str(reg.get('Código', '')).strip().upper() == codigo:
+                return jsonify({'sucesso': True, 'ja_contado': True})
+
+        return jsonify({'sucesso': True, 'ja_contado': False})
+    except gspread.exceptions.WorksheetNotFound:
+        return jsonify({'sucesso': True, 'ja_contado': False})
+    except Exception as e:
+        print(f"Erro em verificar_item_contado_mes: {e}")
+        return jsonify({'sucesso': True, 'ja_contado': False})
+
+
+
 @app.route('/salvar_codigos_contar_tipo', methods=['POST'])
 def salvar_codigos_contar_tipo():
     try:
