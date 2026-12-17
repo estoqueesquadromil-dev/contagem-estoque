@@ -177,11 +177,12 @@
                 <th>Saldo Estoque</th>
                 <th>Quantidade Contada</th>
                 <th>Diferença</th>
+                <th>Observação</th>
                 <th style="width: 140px;">Ações</th>
               </tr>
             </thead>
             <tbody id="corpoTabela">
-              <tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>
+              <tr><td colspan="7" class="text-center text-muted">Nenhum item adicionado.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1041,10 +1042,12 @@
       setTimeout(() => consultarSaldoItemAtual(), 200);
     });
 
-    // LANÇAMENTO DE LOTE
-    function adicionarItem() {
+    async function adicionarItem() {
       const codigoTxt = inputProd.value.trim();
       const tipoSelec = document.getElementById('selectTipo').value;
+      const mes = document.getElementById('selectMes').value;
+      const ano = document.getElementById('selectAno').value;
+      const dataFormatada = `${mes}/${ano}`;
 
       if (!codigoTxt) {
         alert('Digite ou selecione um código!');
@@ -1056,12 +1059,31 @@
       const saldo = Number(saldoItemAtual) || 0;
       const diferenca = qtd - saldo;
 
+      let jaContado = listaLote.some(
+        it => String(it.CODIGO || '').trim().toUpperCase() === codigoTxt.toUpperCase()
+      );
+
+      if (!jaContado) {
+        try {
+          const res = await fetch(
+            `/verificar_item_contado_mes?codigo=${encodeURIComponent(codigoTxt)}&data=${encodeURIComponent(dataFormatada)}`
+          );
+          const dados = await res.json();
+          if (dados.sucesso && dados.ja_contado) {
+            jaContado = true;
+          }
+        } catch (e) {
+          console.error('Erro ao verificar item já contado:', e);
+        }
+      }
+
       listaLote.push({
         CODIGO: codigoTxt,
         SALDO: saldo,
         QUANTIDADE: qtd,
         DIFERENCA: diferenca,
-        TIPO: tipoSelec
+        TIPO: tipoSelec,
+        JA_CONTADO: jaContado
       });
 
       produtoSelecionado = null;
@@ -1078,7 +1100,7 @@
       corpo.innerHTML = '';
 
       if (listaLote.length === 0) {
-        corpo.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum item adicionado.</td></tr>';
+        corpo.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Nenhum item adicionado.</td></tr>';
         return;
       }
 
@@ -1093,12 +1115,17 @@
           difTexto = `+${item.DIFERENCA}`;
         }
 
+        const obsHtml = item.JA_CONTADO
+          ? '<span class="badge bg-warning text-dark">já contado</span>'
+          : '<span class="text-muted small">-</span>';
+
         tr.innerHTML = `
           <td><strong>${item.CODIGO}</strong></td>
           <td><span class="badge bg-info text-dark">${item.TIPO}</span></td>
           <td><span class="badge bg-secondary">${item.SALDO}</span></td>
           <td><strong>${item.QUANTIDADE}</strong></td>
           <td><span class="${corDifClass}">${difTexto}</span></td>
+          <td>${obsHtml}</td>
           <td>
             <div class="d-flex gap-1">
               <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="editarItem(${index})">Editar</button>
@@ -1109,6 +1136,7 @@
         corpo.appendChild(tr);
       });
     }
+
 
     function editarItem(index) {
       const item = listaLote[index];
