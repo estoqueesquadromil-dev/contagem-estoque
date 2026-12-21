@@ -227,8 +227,9 @@
           <div class="col-6 col-md-2">
             <label class="form-label fw-semibold">Diferença:</label>
             <select id="filtroDiferencaConsulta" class="form-select form-select-sm" onchange="filtrarTabelaConsulta()">
-              <option value="todos">Todos (incluindo 0)</option>
-              <option value="com_diferenca" selected>Com diferença (+ e - / sem 0)</option>
+              <option value="todos" selected>Todos (incluindo 0)</option>
+              <option value="so_zero">Apenas 0</option>
+              <option value="com_diferenca">Com diferença (+ e - / sem 0)</option>
               <option value="maior_zero">Apenas a mais (+)</option>
               <option value="menor_zero">Apenas a menos (-)</option>
             </select>
@@ -2322,28 +2323,30 @@ let dadosConsultaAtual = [];
 let itensFiltradosConsulta = [];
 
 function obterItensFiltradosConsulta() {
-      const termoCodigo = (document.getElementById('filtroCodigoConsulta')?.value || '').trim().toUpperCase();
-      const termoTipo = (document.getElementById('filtroTipoConsulta')?.value || '').trim();
-      const filtroDif = document.getElementById('filtroDiferencaConsulta')?.value || 'com_diferenca';
+  const termoCodigo = (document.getElementById('filtroCodigoConsulta')?.value || '').trim().toUpperCase();
+  const termoTipo = (document.getElementById('filtroTipoConsulta')?.value || '').trim();
+  const filtroDif = document.getElementById('filtroDiferencaConsulta')?.value || 'todos';
 
-      return (todosOsDadosConsulta || []).filter(item => {
-        const cod = String(item['Código'] ?? item.Codigo ?? '').toUpperCase();
-        const tipo = String(item.Tipo ?? '').trim();
-        const saldo = Number(item.SaldoEstoque ?? 0);
-        const qtd = Number(item.Quantidade ?? 0);
-        const dif = item.Diferenca !== undefined && item.Diferenca !== null && item.Diferenca !== ''
-          ? Number(item.Diferenca)
-          : (qtd - saldo);
+  return (todosOsDadosConsulta || []).filter(item => {
+    const cod = String(item['Código'] ?? item.Codigo ?? '').toUpperCase();
+    const tipo = String(item.Tipo ?? '').trim();
+    const saldo = Number(item.SaldoEstoque ?? 0);
+    const qtd = Number(item.Quantidade ?? 0);
+    const dif = item.Diferenca !== undefined && item.Diferenca !== null && item.Diferenca !== ''
+      ? Number(item.Diferenca)
+      : (qtd - saldo);
 
-        if (termoTipo && tipo !== termoTipo) return false;
-        if (termoCodigo && !cod.includes(termoCodigo)) return false;
+    if (termoTipo && tipo !== termoTipo) return false;
+    if (termoCodigo && !cod.includes(termoCodigo)) return false;
 
-        if (filtroDif === 'com_diferenca') return dif !== 0;
-        if (filtroDif === 'maior_zero') return dif > 0;
-        if (filtroDif === 'menor_zero') return dif < 0;
-        return true; // 'todos'
-      });
-    }
+    if (filtroDif === 'so_zero') return dif === 0;
+    if (filtroDif === 'com_diferenca') return dif !== 0;
+    if (filtroDif === 'maior_zero') return dif > 0;
+    if (filtroDif === 'menor_zero') return dif < 0;
+    return true;
+  });
+}
+
 
     function filtrarTabelaConsulta() {
       const filtrados = obterItensFiltradosConsulta();
