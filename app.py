@@ -235,13 +235,15 @@ def salvar_lote():
         ]
 
         codigos_ja_existentes_no_mes = set()
+        mapa_linhas_existentes = {}
         try:
             sheet_mov = planilha.worksheet(data_lote)
             registros_existentes = sheet_mov.get_all_records()
-            for reg in registros_existentes:
+            for idx, reg in enumerate(registros_existentes, start=2):
                 c_existente = str(reg.get('Código', '')).strip().upper()
                 if c_existente:
                     codigos_ja_existentes_no_mes.add(c_existente)
+                    mapa_linhas_existentes[c_existente] = idx
 
 # Se a aba já existia com 8 colunas, expande e adiciona os cabeçalhos nas colunas I e J
             primeira_linha = sheet_mov.row_values(1)
@@ -253,20 +255,62 @@ def salvar_lote():
             sheet_mov = planilha.add_worksheet(title=data_lote, rows="1000", cols="10")
             sheet_mov.append_row(cabecalho_lote)
 
+        itens_para_somar = []
+        itens_novos = []
+
         for item in itens:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
+            somar_existente = bool(item.get('SOMAR_EXISTENTE'))
             if cod_item in codigos_ja_existentes_no_mes:
-                return jsonify({
-                    'sucesso': False,
-                    'mensagem': f'O produto "{cod_item}" já foi contado/adicionado neste mês ({data_lote}). Não é permitido duplicar!'
-                })
-            codigos_ja_existentes_no_mes.add(cod_item)
+                if not somar_existente:
+                    return jsonify({
+                        'sucesso': False,
+                        'mensagem': f'O produto "{cod_item}" já foi contado/adicionado neste mês ({data_lote}). Não é permitido duplicar!'
+                    })
+                itens_para_somar.append(item)
+            else:
+                itens_novos.append(item)
+                codigos_ja_existentes_no_mes.add(cod_item)
 
         usuario_logado = session.get("usuario", "")
         agora_lancamento = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
+        updates_soma = []
+        for item in itens_para_somar:
+            cod_item = str(item.get('CODIGO', '')).strip().upper()
+            linha_idx = mapa_linhas_existentes.get(cod_item)
+            if not linha_idx:
+                continue
+
+            valores_linha = sheet_mov.row_values(linha_idx)
+            saldo_atual = _converter_para_inteiro(valores_linha[3] if len(valores_linha) > 3 else item.get('SALDO', 0))
+            qtd_atual = _converter_para_inteiro(valores_linha[4] if len(valores_linha) > 4 else 0)
+            qtd_nova = qtd_atual + _converter_para_inteiro(item.get('QUANTIDADE', 0))
+            dif_nova = qtd_nova - saldo_atual
+
+            usuario_anterior = str(valores_linha[8] if len(valores_linha) > 8 else '').strip()
+            usuarios_combinados = usuario_anterior
+            if usuario_logado and usuario_logado not in usuario_anterior.split(', '):
+                usuarios_combinados = f"{usuario_anterior}, {usuario_logado}" if usuario_anterior else usuario_logado
+
+            updates_soma.append({
+                'range': f'D{linha_idx}:J{linha_idx}',
+                'values': [[
+                    saldo_atual,
+                    qtd_nova,
+                    dif_nova,
+                    str(item.get('TIPO', valores_linha[6] if len(valores_linha) > 6 else 'Semiacabado')).strip(),
+                    valores_linha[7] if len(valores_linha) > 7 else 'Não',
+                    usuarios_combinados,
+                    agora_lancamento
+                ]]
+            })
+
+        if updates_soma:
+            sheet_mov.batch_update(updates_soma)
+
         linhas_adicionar = []
-        for item in itens:
+        for item in itens_novos:
             row_id = str(uuid.uuid4())[:8]
             tipo_produto = str(item.get('TIPO', 'Semiacabado')).strip()
             saldo_val = _converter_para_inteiro(item.get('SALDO', 0))
@@ -286,10 +330,13 @@ def salvar_lote():
                 agora_lancamento
             ])
 
-        sheet_mov.append_rows(linhas_adicionar)
+        if linhas_adicionar:
+            sheet_mov.append_rows(linhas_adicionar)
         return jsonify({'sucesso': True, 'mensagem': f'Gravado com sucesso na aba {data_lote}!'})
     except Exception as e:
         return jsonify({'sucesso': False, 'mensagem': f'Erro ao salvar: {str(e)}'})
+
+
 
 
 @app.route('/consultar_movimentacao', methods=['GET'])
@@ -1890,17 +1937,32 @@ def verificar_item_contado_mes():
 
         planilha = gc.open(NOME_PLANILHA)
         aba = planilha.worksheet(data_mes_ano)
+
+        qtd_anterior = 0
+        usuarios = []
+        encontrou = False
+
         for reg in aba.get_all_records():
             if str(reg.get('Código', '')).strip().upper() == codigo:
-                return jsonify({'sucesso': True, 'ja_contado': True})
+                encontrou = True
+                qtd_anterior += _converter_para_inteiro(
+                    reg.get('Quantidade Contada', reg.get('Quantidade', 0))
+                )
+                usr = str(reg.get('Usuário', '') or '').strip()
+                if usr and usr not in usuarios:
+                    usuarios.append(usr)
 
-        return jsonify({'sucesso': True, 'ja_contado': False})
+        return jsonify({
+            'sucesso': True,
+            'ja_contado': encontrou,
+            'quantidade_anterior': qtd_anterior,
+            'usuario': ', '.join(usuarios) if usuarios else 'Sem usuário'
+        })
     except gspread.exceptions.WorksheetNotFound:
         return jsonify({'sucesso': True, 'ja_contado': False})
     except Exception as e:
         print(f"Erro em verificar_item_contado_mes: {e}")
         return jsonify({'sucesso': True, 'ja_contado': False})
-
 
 
 @app.route('/salvar_codigos_contar_tipo', methods=['POST'])
