@@ -1060,15 +1060,20 @@
       const saldo = Number(saldoItemAtual) || 0;
       const diferenca = qtd - saldo;
 
+      // 1) Agora compara CÓDIGO e TIPO na lista local
+      const tipoNorm = tipoSelec.trim().toLowerCase();
       let jaContado = listaLote.some(
-        it => String(it.CODIGO || '').trim().toUpperCase() === codigoTxt.toUpperCase()
+        it =>
+          String(it.CODIGO || '').trim().toUpperCase() === codigoTxt.toUpperCase() &&
+          String(it.TIPO || '').trim().toLowerCase() === tipoNorm
       );
       let somarExistente = false;
 
       if (!jaContado) {
         try {
+          // 2) Agora envia &tipo= para o servidor verificar só dentro do mesmo estoque
           const res = await fetch(
-            `/verificar_item_contado_mes?codigo=${encodeURIComponent(codigoTxt)}&data=${encodeURIComponent(dataFormatada)}`
+            `/verificar_item_contado_mes?codigo=${encodeURIComponent(codigoTxt)}&data=${encodeURIComponent(dataFormatada)}&tipo=${encodeURIComponent(tipoSelec)}`
           );
           const dados = await res.json();
           if (dados.sucesso && dados.ja_contado) {
@@ -1076,7 +1081,7 @@
             const qtdAnterior = dados.quantidade_anterior ?? 0;
             const usuarioAnterior = dados.usuario || 'Sem usuário';
             const confirmar = confirm(
-              `O item "${codigoTxt}" já foi contado em ${dataFormatada}.\n` +
+              `O item "${codigoTxt}" (${tipoSelec}) já foi contado em ${dataFormatada}.\n` +
               `Quantidade anterior: ${qtdAnterior}\n` +
               `Usuário: ${usuarioAnterior}\n\n` +
               `Deseja adicionar mesmo assim? A quantidade digitada (${qtd}) será somada à anterior.`
