@@ -1355,12 +1355,20 @@ function renderizarTabelaConsulta(itens) {
 
       const mapaUsuarios = new Map();
       itens.forEach(item => {
-        const usr = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const usrRaw = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const usuariosLinha = usrRaw
+          .split(',')
+          .map(u => u.trim())
+          .filter(Boolean);
+        const listaNomes = usuariosLinha.length ? usuariosLinha : ['Sem usuário'];
         const qtd = Number(item.Quantidade ?? 0);
-        const atual = mapaUsuarios.get(usr) || { itens: 0, quantidade: 0 };
-        atual.itens += 1;
-        atual.quantidade += qtd;
-        mapaUsuarios.set(usr, atual);
+
+        listaNomes.forEach(usr => {
+          const atual = mapaUsuarios.get(usr) || { itens: 0, quantidade: 0 };
+          atual.itens += 1;
+          atual.quantidade += qtd;
+          mapaUsuarios.set(usr, atual);
+        });
       });
 
       const ordenados = Array.from(mapaUsuarios.entries()).sort((a, b) => b[1].itens - a[1].itens);
@@ -2723,18 +2731,25 @@ async function carregarUsuarioContagem() {
       const agrupado = new Map();
 
       itensFiltrados.forEach(item => {
-        const usr = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const usrRaw = String(item.Usuario || 'Sem usuário').trim() || 'Sem usuário';
+        const usuariosLinha = usrRaw
+          .split(',')
+          .map(u => u.trim())
+          .filter(Boolean);
+        const listaNomes = usuariosLinha.length ? usuariosLinha : ['Sem usuário'];
         const tipo = String(item.Tipo || 'Semiacabado').trim() || 'Semiacabado';
         const qtd = Number(item.Quantidade ?? 0);
 
-        usuariosSet.add(usr);
         tiposSet.add(tipo);
 
-        const chave = `${usr}||${tipo}`;
-        const atual = agrupado.get(chave) || { usuario: usr, tipo: tipo, skus: 0, quantidade: 0 };
-        atual.skus += 1;
-        atual.quantidade += qtd;
-        agrupado.set(chave, atual);
+        listaNomes.forEach(usr => {
+          usuariosSet.add(usr);
+          const chave = `${usr}||${tipo}`;
+          const atual = agrupado.get(chave) || { usuario: usr, tipo: tipo, skus: 0, quantidade: 0 };
+          atual.skus += 1;
+          atual.quantidade += qtd;
+          agrupado.set(chave, atual);
+        });
       });
 
       const linhasTabela = Array.from(agrupado.values()).sort((a, b) =>
