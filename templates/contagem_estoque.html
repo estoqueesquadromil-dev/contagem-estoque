@@ -1063,6 +1063,7 @@
       let jaContado = listaLote.some(
         it => String(it.CODIGO || '').trim().toUpperCase() === codigoTxt.toUpperCase()
       );
+      let somarExistente = false;
 
       if (!jaContado) {
         try {
@@ -1072,6 +1073,16 @@
           const dados = await res.json();
           if (dados.sucesso && dados.ja_contado) {
             jaContado = true;
+            const qtdAnterior = dados.quantidade_anterior ?? 0;
+            const usuarioAnterior = dados.usuario || 'Sem usuário';
+            const confirmar = confirm(
+              `O item "${codigoTxt}" já foi contado em ${dataFormatada}.\n` +
+              `Quantidade anterior: ${qtdAnterior}\n` +
+              `Usuário: ${usuarioAnterior}\n\n` +
+              `Deseja adicionar mesmo assim? A quantidade digitada (${qtd}) será somada à anterior.`
+            );
+            if (!confirmar) return;
+            somarExistente = true;
           }
         } catch (e) {
           console.error('Erro ao verificar item já contado:', e);
@@ -1084,7 +1095,8 @@
         QUANTIDADE: qtd,
         DIFERENCA: diferenca,
         TIPO: tipoSelec,
-        JA_CONTADO: jaContado
+        JA_CONTADO: jaContado,
+        SOMAR_EXISTENTE: somarExistente
       });
 
       produtoSelecionado = null;
