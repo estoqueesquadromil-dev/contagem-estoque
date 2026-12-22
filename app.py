@@ -234,16 +234,18 @@ def salvar_lote():
             "Diferença", "Tipo", "Inventario Feito", "Usuário", "Data Hora Lancamento"
         ]
 
-        codigos_ja_existentes_no_mes = set()
+        chaves_ja_existentes_no_mes = set()
         mapa_linhas_existentes = {}
         try:
             sheet_mov = planilha.worksheet(data_lote)
             registros_existentes = sheet_mov.get_all_records()
             for idx, reg in enumerate(registros_existentes, start=2):
                 c_existente = str(reg.get('Código', '')).strip().upper()
+                t_existente = str(reg.get('Tipo', 'Semiacabado')).strip().lower()
                 if c_existente:
-                    codigos_ja_existentes_no_mes.add(c_existente)
-                    mapa_linhas_existentes[c_existente] = idx
+                    chave_existente = (c_existente, t_existente)
+                    chaves_ja_existentes_no_mes.add(chave_existente)
+                    mapa_linhas_existentes[chave_existente] = idx
 
 # Se a aba já existia com 8 colunas, expande e adiciona os cabeçalhos nas colunas I e J
             primeira_linha = sheet_mov.row_values(1)
@@ -260,17 +262,19 @@ def salvar_lote():
 
         for item in itens:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
+            tipo_item = str(item.get('TIPO', 'Semiacabado')).strip()
+            chave_item = (cod_item, tipo_item.lower())
             somar_existente = bool(item.get('SOMAR_EXISTENTE'))
-            if cod_item in codigos_ja_existentes_no_mes:
+            if chave_item in chaves_ja_existentes_no_mes:
                 if not somar_existente:
                     return jsonify({
                         'sucesso': False,
-                        'mensagem': f'O produto "{cod_item}" já foi contado/adicionado neste mês ({data_lote}). Não é permitido duplicar!'
+                        'mensagem': f'O produto "{cod_item}" ({tipo_item}) já foi contado/adicionado neste mês ({data_lote}). Não é permitido duplicar!'
                     })
                 itens_para_somar.append(item)
             else:
                 itens_novos.append(item)
-                codigos_ja_existentes_no_mes.add(cod_item)
+                chaves_ja_existentes_no_mes.add(chave_item)
 
         usuario_logado = session.get("usuario", "")
         agora_lancamento = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -278,7 +282,8 @@ def salvar_lote():
         updates_soma = []
         for item in itens_para_somar:
             cod_item = str(item.get('CODIGO', '')).strip().upper()
-            linha_idx = mapa_linhas_existentes.get(cod_item)
+            tipo_item = str(item.get('TIPO', 'Semiacabado')).strip()
+            linha_idx = mapa_linhas_existentes.get((cod_item, tipo_item.lower()))
             if not linha_idx:
                 continue
 
@@ -1926,6 +1931,7 @@ def criar_usuario():
 def verificar_item_contado_mes():
     codigo = str(request.args.get('codigo', '')).strip().upper()
     data_mes_ano = str(request.args.get('data', '')).strip()
+    tipo_filtro = str(request.args.get('tipo', '')).strip().lower()
 
     if not codigo or not data_mes_ano:
         return jsonify({'sucesso': True, 'ja_contado': False})
@@ -1943,7 +1949,10 @@ def verificar_item_contado_mes():
         encontrou = False
 
         for reg in aba.get_all_records():
-            if str(reg.get('Código', '')).strip().upper() == codigo:
+            cod_reg = str(reg.get('Código', '')).strip().upper()
+            tipo_reg = str(reg.get('Tipo', '')).strip().lower()
+
+            if cod_reg == codigo and (not tipo_filtro or tipo_reg == tipo_filtro):
                 encontrou = True
                 qtd_anterior += _converter_para_inteiro(
                     reg.get('Quantidade Contada', reg.get('Quantidade', 0))
